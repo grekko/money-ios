@@ -62,6 +62,7 @@ This repository is public. Never commit anything secret or private:
   - The Money `Widget token` lives in the Mac's Keychain and in the iPhone/iPad shared Keychain group (`WidgetKeychain`), never in code, fixtures, or logs.
   - Debug stubs and tests use obvious dummy values only (`stub`, `@example.com`, `Muster…`).
 - `bin/git-hooks/pre-commit` runs `gitleaks` on staged changes (alongside `bin/md-size`) and refuses commits containing suspected secrets. Never bypass it with `--no-verify`.
+- For a gitleaks false positive, put the fingerprint the hook prints into `.gitleaksignore` or add a `gitleaks:allow` comment, as `docs/blueprint-rules.md` describes.
 - If a secret is ever committed and pushed: assume it is compromised immediately. Stop, notify the Main Operator to **rotate/revoke the credential first**, then scrub it from git history (`git filter-repo`) and request GitHub cache purge if it appeared in a PR.
 
 ### Git
