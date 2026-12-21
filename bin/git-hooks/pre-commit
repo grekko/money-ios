@@ -1,0 +1,15 @@
+#!/bin/sh
+# 1. Refuses a commit that makes a staged Markdown file too long for one Read (bin/md-size, AGENTS.md "Layout").
+# 2. Refuses a commit whose staged diff triggers gitleaks (AGENTS.md "Secrets and public-repo hygiene").
+set -e
+
+script="$(git rev-parse --show-toplevel)/bin/md-size"
+if [ -f "$script" ]; then
+  git diff --cached --name-only --diff-filter=AMR -z -- '*.md' | xargs -0 -r python3 "$script"
+fi
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo >&2 "pre-commit: gitleaks not found on PATH (install with: brew install gitleaks)"
+  exit 1
+fi
+gitleaks git --staged --redact --no-banner

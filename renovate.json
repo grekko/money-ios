@@ -1,0 +1,22 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "timezone": "Europe/Berlin",
+  "schedule": ["before 09:00 on Monday"],
+  "enabledManagers": ["github-actions", "swift", "xcodegen"],
+  "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions",
+      "schedule": ["before 09:00 on Monday"]
+    },
+    {
+      "matchManagers": ["swift", "xcodegen"],
+      "groupName": "Swift packages",
+      "schedule": ["before 09:00 on Monday"]
+    }
+  ]
+}

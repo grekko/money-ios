@@ -1,0 +1,45 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "display-p3:0.12000,0.50000,0.95000,1.00000",
+      "display-p3:0.02000,0.18000,0.48000,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "calendar.svg",
+          "name": "calendar"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.1
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "day.svg",
+          "name": "day"
+        }
+      ],
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

@@ -1,0 +1,34 @@
+.DS_Store
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.claude/.cc-writes/
+.claude/worktrees/
+.claude/settings.local.json
+tmp/
+*.xcodeproj/
+.build/
+.swiftpm/
+
+# Signing & credentials (must never be committed)
+*.p8
+*.p12
+*.cer
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+*.keychain
+*.keychain-db
+AuthKey_*.p8
+ExportOptions.plist
+.env
+.env.*
+*.xcconfig.local
+
+# Build & simulator capture outputs
+*.xcarchive/
+*.ipa
+*.dSYM/
+*.mov

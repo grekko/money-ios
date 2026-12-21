@@ -1,0 +1,29 @@
+title = "Money iOS gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "local-macos-home-path"
+description = "Local macOS user home directory path (/Users/<name>/)"
+regex = '''/Users/[A-Za-z0-9._-]+/'''
+[rules.allowlist]
+regexes = [
+  '''/Users/x/''',
+]
+
+[[rules]]
+id = "cloudflare-access-hostname"
+description = "Cloudflare Access tenant hostname"
+regex = '''(?i)[a-z0-9.-]*\.cloudflareaccess\.com'''
+
+[allowlist]
+description = "Exclude this config file and git-ignored Xcode/SwiftPM build directories"
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''^build/''',
+  '''^DerivedData/''',
+  '''^\.build/''',
+  '''^\.swiftpm/''',
+  '''\.xcodeproj/''',
+]

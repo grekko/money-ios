@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-12-13T21:40:00+01:00",
+  "days": 90,
+  "count": 6,
+  "deadlines": [
+    { "date": "2026-12-14", "kind": "cancel_by", "provider": "Musterversicherung AG", "contract_id": 12, "guess": false },
+    { "date": "2026-12-19", "kind": "special_cancellation_until", "provider": "Beispiel Krankenkasse", "contract_id": 7, "guess": false },
+    { "date": "2027-01-04", "kind": "fixed_price_ends", "provider": "Stadtwerke Musterstadt", "contract_id": 3, "guess": false },
+    { "date": "2027-01-31", "kind": "cancel_by", "provider": "Fitnessstudio Beispiel mit einem sehr langen Namen GmbH & Co. KG", "contract_id": 21, "guess": true },
+    { "date": "2027-02-28", "kind": "ends", "provider": "Mustermobil", "contract_id": 5, "guess": false }
+  ]
+}

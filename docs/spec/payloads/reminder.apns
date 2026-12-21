@@ -1,0 +1,9 @@
+{
+  "Simulator Target Bundle": "de.grekko.money-ios",
+  "aps": {
+    "alert": { "title": "Money", "body": "A contract deadline is in 7 days" },
+    "sound": "default",
+    "thread-id": "deadlines"
+  },
+  "path": "/contracts/12"
+}

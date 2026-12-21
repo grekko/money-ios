@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""A local stand-in for money.grekko.de, for Debug builds (docs/simulator-checks.md).
+
+    bin/stub-server [port]          # no port (or 0): a free one, printed on the first line
+    bin/stub-server --self-test     # starts it on a free port and checks the contract's answers
+    xcrun simctl spawn <udid> defaults write de.grekko.money-ios baseURL http://localhost:<port>
+
+- http://localhost:<port> plays Money with Turbo Drive and made-up data: Due soon `/` (cards linking to their
+  Contract), Contracts `/contracts` (20 rows,
+  sort links `?sort=amount`; at its end `?q=short` with one row and `?fail=1`, which answers 500), a Contract `/contracts/<id>`, Gaps `/gaps`, a
+  "Broken" link on Gaps to `/kaputt`, which answers 500 on every other request (SB-6's "Try again" heals it), and
+  Spending `/spending` (month links `?month=<n>`, a Contract, a link to Contracts and one to a row of it `/contracts#c12`, "Add cost"
+  `/costs/new`, and the cost "Musterstream" `/costs/1/edit` with its amount-change form, also linked from Contract 12;
+  every save answers like Money's `refresh_or_redirect_to`: `/refresh_historical_location` in the app, else
+  `/spending`), and Accounts `/accounts` with two accounts `/accounts/<id>`. As Money ADR 0006: every link and form
+  replaces, a Contract has "‹ Contracts" and an account "‹ Accounts".
+- Each signed-in page has Money's `nav.main` (Contract with Money, item 1): shown in a browser, left out for a
+  Hotwire Native user agent without the token (an older build), kept but hidden under `body.native-nav` with
+  `Money-App native-nav/` (SB-4, SB-10). GET /__nav?l=<title>:<path>&l=… replaces its links until the next
+  /__nav without any (Money's five again), to check SB-11.
+- Money's Login: without the `session_id` cookie a page redirects to `/session/new`; its form posts to `/session`
+  (email anything, password `stub` or STUB_PASSWORD), which sets the cookie and redirects back; a wrong password
+  redirects to `/session/new` with "Try another email address or password." (SB-8).
+- GET /native/path_configuration/ios_v1.json serves App/path-configuration.json, without any login.
+- GET /api/v1/widget plays the widget endpoint: 401 without `Authorization: Bearer stub`, else STUB_WIDGET_PAYLOAD
+  (default docs/spec/payloads/widget.json).
+- POST /native/devices plays the push registration: a JSON body `{apns_token, environment}` with the Login's cookie
+  answers 204 and prints `device <environment> <apns_token>`; without the cookie a redirect to the Login (PR-2).
+- GET /__logout drops the Login cookie the stub gave out.
+
+PAGE_DELAY (seconds, default 0) slows every page. Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides).
+Standard library only.
+"""
+import glob, html, json, os, secrets, sys, threading, time, urllib.error, urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, quote, urlparse
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PASSWORD = os.environ.get("STUB_PASSWORD", "stub")
+WIDGET_PAYLOAD = os.environ.get("STUB_WIDGET_PAYLOAD", os.path.join(ROOT, "docs/spec/payloads/widget.json"))
+TURBO = os.environ.get("TURBO_JS") or next(iter(
+    sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js"), reverse=True)
+    + sorted(glob.glob(os.path.expanduser(
+        "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")), reverse=True)), None)
+PORT = 0
+sessions, kaputt = set(), [0]
+NAV = [("Due soon", "/"), ("Contracts", "/contracts"), ("Gaps", "/gaps"), ("Spending", "/spending"), ("Accounts", "/accounts")]
+nav_links = list(NAV)
+# Made-up contracts: id, provider, kind, covers, per month, next deadline (days from today, what).
+CONTRACTS = [
+    (12, "Musterversicherung AG", "insurance", "Glasversicherung, Musterstraße 1", "3,65 €", 1, "Last day to cancel before the renewal"),
+    (7, "Beispiel Krankenkasse", "insurance", "Zahnzusatz", "21,90 €", 6, "Special right to cancel ends"),
+    (3, "Stadtwerke Musterstadt", "energy", "Strom", "64,00 €", 22, "Price guarantee ends"),
+    (21, "Fitnessstudio Beispiel mit einem sehr langen Namen GmbH & Co. KG", "membership", "Mitgliedschaft", "39,90 €", 49, "Last day to cancel before the renewal"),
+    (5, "Mustermobil", "telecom", "Handyvertrag", "15,00 €", 77, "Contract ends (replace it?)"),
+]
+# More rows for the Contracts list, so it scrolls on an iPhone Duo.
+CONTRACTS_LIST = CONTRACTS + [(100 + n, f"Beispielvertrag {n}", "other", "Beispiel", f"{n},00 €", 30 + n, "Contract ends")
+                              for n in range(1, 16)]
+
+
+# Made-up bank accounts: id, name, bank, balance.
+ACCOUNTS = [(1, "Girokonto", "Musterbank", "1.234,56 €"), (2, "Tagesgeld", "Beispielbank", "5.000,00 €")]
+
+# Money's layout script (its ADR 0006): every click and submit replaces; another path lands at the top.
+REPLACE_JS = """
+addEventListener("click", e => { const a = e.target.closest?.("a[href]"); if (a) a.dataset.turboAction = "replace" }, true)
+addEventListener("submit", e => e.target.dataset.turboAction = "replace", true)
+let visitAction, visitedPath = location.pathname
+addEventListener("turbo:visit", e => visitAction = e.detail.action)
+addEventListener("turbo:load", () => {
+  if (visitAction === "replace" && location.pathname !== visitedPath) {
+    const anchor = location.hash && document.getElementById(location.hash.slice(1))
+    anchor ? anchor.scrollIntoView() : scrollTo(0, 0)
+  }
+  visitAction = null
+  visitedPath = location.pathname
+})
+"""
+
+
+def days_left(n):
+    return "today" if n == 0 else "tomorrow" if n == 1 else f"in {n} days"
+
+
+def page(title, body, ua, alert="", nav=True):
+    time.sleep(float(os.environ.get("PAGE_DELAY", 0)))
+    token = "Money-App native-nav/" in ua
+    links = " ".join(f'<a href="{html.escape(p)}">{html.escape(t)}</a>' for t, p in nav_links)
+    nav = f'<nav class="main">{links}</nav>' if nav and ("Hotwire Native" not in ua or token) else ""
+    body_class = ' class="native-nav"' if token else ""
+    flash = f'<p class="alert">{html.escape(alert)}</p>' if alert else ""
+    return f"""<!DOCTYPE html><html lang="en"><head><title>{html.escape(title)}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<script type="module" src="/turbo.min.js" data-turbo-track="reload"></script>
+<meta name="turbo-refresh-method" content="morph"><meta name="turbo-refresh-scroll" content="preserve">
+<script data-turbo-track="reload">{REPLACE_JS}</script>
+<style>body {{ font-family: -apple-system; margin: 0; padding: 0 16px 16px }} nav {{ display: flex; gap: 12px; padding: 12px 0 }}
+body.native-nav nav.main {{ display: none }}
+.card {{ display: block; border: 1px solid #8884; border-radius: 12px; padding: 12px; margin: 8px 0; color: inherit; text-decoration: none }}
+.alert {{ color: #b3261e }} input {{ font-size: 17px; display: block; margin: 6px 0; min-height: 44px; width: 100% }}</style></head>
+<body{body_class}>{nav}<main>{flash}{body}</main></body></html>""".encode()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        sys.stdout.write(f"{time.strftime('%H:%M:%S')} {self.headers.get('Host')} {fmt % args}\n")
+        sys.stdout.flush()
+
+    def send(self, status, body=b"", type="text/html; charset=utf-8", headers=()):
+        self.send_response(status)
+        for k, v in headers:
+            self.send_header(k, v)
+        if body:
+            self.send_header("Content-Type", type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def redirect(self, location, headers=()):
+        self.send(303 if self.command == "POST" else 302, headers=[("Location", location), *headers])
+
+    @property
+    def cookies(self):
+        return dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
+
+    @property
+    def ua(self):
+        return self.headers.get("User-Agent", "")
+
+    def signed_in(self):
+        """True with Money's Login; else the redirect to /session/new was sent."""
+        if self.cookies.get("session_id") in sessions:
+            return True
+        self.redirect(f"/session/new?return_to={quote(self.path)}")
+        return False
+
+    def do_POST(self):
+        url = urlparse(self.path)
+        raw = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+        body = parse_qs(raw)
+        if url.path == "/native/devices":
+            if not self.signed_in():
+                return
+            device = json.loads(raw or "{}")
+            sys.stdout.write(f"device {device.get('environment')} {device.get('apns_token')}\n")
+            sys.stdout.flush()
+            return self.send(204)
+        if url.path == "/session":
+            back = parse_qs(url.query).get("return_to", ["/"])[0]
+            if body.get("password", [""])[0] != PASSWORD:
+                return self.redirect("/session/new?alert=1")
+            sid = secrets.token_hex(8)
+            sessions.add(sid)
+            return self.redirect(back if back.startswith("/") and not back.startswith("//") else "/",
+                                 [("Set-Cookie", f"session_id={sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=630720000")])
+        if url.path in ("/costs", "/costs/1", "/costs/1/amount_change") and self.signed_in():
+            # Money's save in the app: refresh the page behind the form (turbo-rails' refresh_or_redirect_to).
+            return self.redirect("/refresh_historical_location" if "Hotwire Native" in self.ua else "/spending")
+        self.send(404)
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        query = parse_qs(url.query)
+        if url.path == "/turbo.min.js" and TURBO:
+            return self.send(200, open(TURBO, "rb").read(), "text/javascript")
+        if url.path == "/api/v1/widget":
+            if self.headers.get("Authorization") != "Bearer stub":
+                return self.send(401)
+            return self.send(200, open(WIDGET_PAYLOAD, "rb").read(), "application/json")
+        if url.path == "/native/path_configuration/ios_v1.json":
+            return self.send(200, open(os.path.join(ROOT, "App/path-configuration.json"), "rb").read(), "application/json")
+        if url.path == "/__nav":
+            nav_links[:] = [tuple(l.split(":", 1)) for l in query.get("l", [])] or NAV
+            return self.send(204)
+        if url.path == "/__logout":
+            sessions.clear()
+            return self.send(204)
+        if url.path == "/session/new":
+            back = query.get("return_to", ["/"])[0]
+            alert = "Try another email address or password." if "alert" in query else ""
+            form = (f'<h1>Sign in</h1><form method="post" action="/session?return_to={quote(back)}">'
+                    '<input type="email" name="email_address" placeholder="Email" autocomplete="username">'
+                    '<input type="password" name="password" placeholder="Password" autocomplete="current-password">'
+                    '<input type="submit" value="Sign in"></form>')
+            return self.send(200, page("Sign in", form, self.ua, alert, nav=False))
+        if not self.signed_in():
+            return
+        if url.path == "/":
+            cards = "".join(f'<a class="card" href="/contracts/{i}"><strong>{html.escape(p)}</strong> <span>{days_left(d)}</span>'
+                            f'<div>{todo}</div><div>{html.escape(covers)}</div></a>' for i, p, _, covers, _, d, todo in CONTRACTS)
+            return self.send(200, page("Due soon", f"<h1>Due soon</h1><p>Every deadline in the next 90 days, soonest first.</p>{cards}", self.ua))
+        if url.path == "/contracts" and query.get("fail") == ["1"]:
+            return self.send(500, b"<h1>We're sorry, but something went wrong.</h1>")
+        if url.path == "/contracts":
+            by_amount = query.get("sort") == ["amount"]
+            found = CONTRACTS_LIST[:1] if query.get("q") == ["short"] else CONTRACTS_LIST
+            rows = sorted(found, key=lambda c: -float(c[4].split()[0].replace(",", "."))) if by_amount else found
+            cards = "".join(f'<a class="card" href="/contracts/{i}"><strong>{html.escape(p)}</strong> {amount}/month</a>'
+                            for i, p, _, _, amount, _, _ in rows)
+            sort = '<p>Sort: <a href="/contracts">next deadline</a> · <a href="/contracts?sort=amount">amount</a></p>'
+            # At the end of the list, so the short result and the failure start from a scrolled page.
+            filters = '<p><a href="/contracts?q=short">Only one</a> · <a href="/contracts?fail=1">Failing filter</a></p>'
+            return self.send(200, page("Contracts", f"<h1>Contracts</h1>{sort}{cards}{filters}", self.ua))
+        if url.path.startswith("/contracts/"):
+            found = [c for c in CONTRACTS_LIST if str(c[0]) == url.path.rsplit("/", 1)[1]]
+            if not found:
+                return self.send(404, page("Not found", "<h1>Not found</h1>", self.ua))
+            i, p, kind, covers, amount, d, todo = found[0]
+            cost = '<p><a href="/costs/1/edit">Musterstream</a>: 4,37 €</p>' if i == 12 else ""
+            return self.send(200, page(p, f'<p><a href="/contracts">‹ Contracts</a></p>{cost}'
+                                          f"<h1>{html.escape(p)}</h1><p>{kind} · {html.escape(covers)} · {amount}/month</p>"
+                                          f"<p>{todo}: {days_left(d)}</p>", self.ua))
+        if url.path == "/gaps":
+            return self.send(200, page("Gaps", '<h1>Gaps</h1><p>Unconfirmed: none.</p><p><a href="/kaputt">Broken</a></p>', self.ua))
+        if url.path == "/spending":
+            month = int((query.get("month") or ["12"])[0])  # a month switch (Money: `?month=2026-11`) stays on /spending
+            months = (f'<p class="months"><a href="/spending?month={month - 1}">‹ Previous month</a> <strong>Month {month}</strong> '
+                      f'<a href="/spending?month={month + 1}">Next month ›</a></p>')
+            return self.send(200, page("Spending", f'<h1>Spending</h1>{months}<p><a href="/costs/new">Add cost</a></p>'
+                                       '<a class="card" href="/contracts/12"><strong>Musterversicherung AG</strong> 3,65 €/month</a>'
+                                       '<a class="card" href="/costs/1/edit"><strong>Musterstream</strong> 4,37 €/month</a>'
+                                       '<p>Every contract: <a href="/contracts">Contracts</a> · <a href="/contracts#c12">Row 12</a></p>', self.ua))
+        if url.path == "/accounts":
+            cards = "".join(f'<a class="card" href="/accounts/{i}"><strong>{n}</strong> {amount}<div>{bank}</div></a>'
+                            for i, n, bank, amount in ACCOUNTS)
+            return self.send(200, page("Accounts", f"<h1>Accounts</h1>{cards}", self.ua))
+        if url.path.startswith("/accounts/"):
+            found = [a for a in ACCOUNTS if str(a[0]) == url.path.rsplit("/", 1)[1]]
+            if not found:
+                return self.send(404, page("Not found", "<h1>Not found</h1>", self.ua))
+            _, n, bank, amount = found[0]
+            return self.send(200, page(n, f'<p><a href="/accounts">‹ Accounts</a></p><h1>{n}</h1><p>{bank} · {amount}</p>', self.ua))
+        if url.path == "/costs/1/edit":
+            form = ('<h1>Musterstream</h1><form method="post" action="/costs/1"><input name="name" value="Musterstream">'
+                    '<input type="submit" value="Save"></form><form method="post" action="/costs/1/amount_change">'
+                    '<input name="amount" placeholder="New amount"><input type="submit" value="Change amount"></form>')
+            return self.send(200, page("Musterstream", form, self.ua))
+        if url.path == "/costs/new":
+            form = ('<h1>New cost</h1><form method="post" action="/costs"><input name="name" placeholder="Name">'
+                    '<input type="submit" value="Save"></form>')
+            return self.send(200, page("New cost", form, self.ua))
+        if url.path == "/refresh_historical_location":
+            return self.send(200, page("", "", self.ua))
+        if url.path == "/kaputt":
+            kaputt[0] += 1
+            if kaputt[0] % 2:
+                return self.send(500, b"<h1>We're sorry, but something went wrong.</h1>")
+            return self.send(200, page("Kaputt", "<h1>Healed</h1>", self.ua))
+        self.send(404, page("Not found", "<h1>Not found</h1>", self.ua))
+
+
+def serve(port):
+    global PORT
+    server = ThreadingHTTPServer(("", port), Handler)
+    PORT = server.server_address[1]
+    return server
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def self_test():
+    server = serve(0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    opener = urllib.request.build_opener(NoRedirect)
+
+    def get(path, headers=None, host="localhost"):
+        try:
+            r = opener.open(urllib.request.Request(f"http://{host}:{PORT}{path}", headers=headers or {}))
+            return r.status, r.headers, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.headers, e.read()
+
+    checks = []
+    s, h, _ = get("/contracts/12")
+    checks.append(("a page without Login redirects to /session/new", s == 302 and h["Location"].startswith("/session/new")))
+    sessions.add("s")
+    both = {"Cookie": "session_id=s"}
+    s, _, body = get("/", both)
+    checks.append(("a browser gets the web nav, shown", s == 200 and b'<nav class="main">' in body and b'class="native-nav"' not in body))
+    s, _, body = get("/", {**both, "User-Agent": "Money iOS; app-version: 1.0; Hotwire Native iOS; Turbo Native iOS"})
+    checks.append(("an older build gets no nav", s == 200 and b"<nav" not in body and b"Musterversicherung" in body))
+    s, _, body = get("/spending", {**both, "User-Agent": "Money iOS; app-version: 1.1; Money-App native-nav/1; Hotwire Native iOS"})
+    checks.append(("the app with the token gets nav.main, hidden", s == 200 and b'<body class="native-nav"><nav class="main">' in body
+                   and b'<a href="/spending">Spending</a>' in body))
+    s, _, body = get("/accounts/1", both)
+    checks.append(("an account page links back to Accounts", s == 200 and "‹ Accounts".encode() in body))
+    s, _, body = get("/session/new")
+    checks.append(("the Login has no nav", s == 200 and b"<nav" not in body))
+    s, _, body = get("/native/path_configuration/ios_v1.json")
+    checks.append(("path configuration without login", s == 200 and json.loads(body)["rules"]))
+    checks.append(("widget: 401 without the bearer token", get("/api/v1/widget")[0] == 401))
+    checks.append(("widget: 401 with a wrong bearer token", get("/api/v1/widget", {"Authorization": "Bearer wrong"})[0] == 401))
+    s, _, body = get("/api/v1/widget", {"Authorization": "Bearer stub"})
+    checks.append(("widget: 200 with the bearer token alone", s == 200 and json.loads(body)["count"] == 6))
+    def post(path, data, headers=None):
+        try:
+            r = opener.open(urllib.request.Request(f"http://localhost:{PORT}{path}", data=data, method="POST", headers=headers or {}))
+            return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    device = json.dumps({"apns_token": "aa01", "environment": "sandbox"}).encode()
+    checks.append(("devices: redirect to the Login without the cookie", post("/native/devices", device) == 303))
+    checks.append(("devices: 204 with the Login's cookie", post("/native/devices", device, both) == 204))
+    server.shutdown()
+    failed = [name for name, ok in checks if not ok]
+    for name, ok in checks:
+        print(("ok    " if ok else "FAIL  ") + name)
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+    server = serve(int(sys.argv[1]) if len(sys.argv) > 1 else 0)
+    print(f"http://localhost:{PORT}", flush=True)
+    if not TURBO:
+        print("warning: no turbo.min.js found; set TURBO_JS", flush=True)
+    server.serve_forever()

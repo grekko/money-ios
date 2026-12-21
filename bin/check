@@ -1,0 +1,29 @@
+#!/bin/bash
+# Proves a change is safe to merge and to ship: the helpers' self-tests, MoneyKit's tests, a Debug simulator build and
+# bin/release-gate (a clean Release build holds none of the Debug hooks, plus its bundle checks). Run it before handing
+# back; it can pass the Bash tool's 600 s, so run it in the background.
+set -euo pipefail
+fail() { echo "FAIL: $*" >&2; exit 1; }
+cd "$(dirname "$0")/.."
+
+# Release drops App/Debug files by name only, so any other file there would ship.
+stray=$(find App/Debug -type f ! -name 'Debug*.swift' ! -name '.*')
+[ -z "$stray" ] || fail "App/Debug files not named Debug*.swift ship in Release: $stray"
+grep -qE '^ +EXCLUDED_SOURCE_FILE_NAMES: "Debug\*\.swift"' project.yml || fail "project.yml no longer excludes Debug*.swift from Release"
+echo "ok  source: App/Debug files are named Debug*.swift and excluded from Release"
+
+bin/deploy --self-test || fail "bin/deploy self-test"
+bin/git-hooks/xcodegen --self-test || fail "bin/git-hooks self-test"
+bin/stub-server --self-test || fail "bin/stub-server self-test"
+
+(cd Packages/MoneyKit && swift test --quiet --disable-sandbox --scratch-path ../../build/kit) || fail "MoneyKit tests"
+echo "ok  MoneyKit tests"
+
+xcodegen generate --quiet
+# ponytail: these two turn off sandboxes Xcode and Swift start inside a Worker's sandbox, which macOS refuses to nest.
+xcodebuild -quiet -jobs 5 -project Money.xcodeproj -scheme Money -configuration Debug -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages -IDEPackageSupportDisableManifestSandbox=YES \
+  'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox' CODE_SIGNING_ALLOWED=NO build || fail "Debug build"
+echo "ok  Debug build"
+
+bin/release-gate || fail "bin/release-gate"
