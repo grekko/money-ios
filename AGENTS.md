@@ -15,7 +15,7 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 ## Where code goes
 
 - Logic without UIKit, WebKit, WidgetKit or ActivityKit goes in `Packages/MoneyKit`, test-first: `cd Packages/MoneyKit && swift test --disable-sandbox --scratch-path ../../build/kit` (`--disable-sandbox`: SwiftPM's manifest sandbox can't start inside a sandboxed Session, which macOS refuses to nest; `bin/check` passes the same to `xcodebuild` as `'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox'` and `-IDEPackageSupportDisableManifestSandbox=YES`).
-- `App/` is glue only. Debug-only hooks live in `App/Debug/` (files named `Debug*.swift`, excluded from Release) behind `#if DEBUG`; `App/ReleaseHooks.swift` holds their empty Release counterparts. A new Debug-only hook needs a line in `bin/release-gate-list.txt` in the same commit.
+- `App/` is glue only. Debug-only hooks live in `App/Debug/` (files named `Debug*.swift`, excluded from Release) behind `#if DEBUG`; `App/ReleaseHooks.swift` holds their empty Release counterparts.
 - Build with `-derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages`.
 - Release builds always use `https://money.grekko.de`; Debug builds take `xcrun simctl spawn <udid> defaults write de.grekko.money-ios baseURL http://localhost:<port>` (never a launch argument).
 
@@ -65,7 +65,7 @@ This repository is public. Never commit anything secret or private:
   - App Store Connect API keys (`AuthKey_<ASC_KEY_ID>.p8`), signing certificates, signing keychains, and `config` live in `~/.appstoreconnect/` (or environment variables).
   - The Money `Widget token` lives in the Mac's Keychain and in the iPhone/iPad shared Keychain group (`WidgetKeychain`), never in code, fixtures, or logs.
   - Debug stubs and tests use obvious dummy values only (`stub`, `@example.com`, `Muster…`).
-- `bin/git-hooks/pre-commit` runs `gitleaks` on staged changes (alongside `bin/md-size`) and refuses commits containing suspected secrets. Never bypass it with `--no-verify`.
+- Never bypass the pre-commit hook (gitleaks, `docs/blueprint-rules.md`) with `--no-verify`.
 - For a gitleaks false positive, put the fingerprint the hook prints into `.gitleaksignore` or add a `gitleaks:allow` comment, as `docs/blueprint-rules.md` describes.
 - If a secret is ever committed and pushed: assume it is compromised immediately. Stop, notify the Main Operator to **rotate/revoke the credential first**, then scrub it from git history (`git filter-repo`) and request GitHub cache purge if it appeared in a PR.
 
