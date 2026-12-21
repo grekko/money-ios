@@ -1,22 +1,22 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended",
-    "helpers:pinGitHubActionDigests"
-  ],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "timezone": "Europe/Berlin",
-  "schedule": ["before 09:00 on Monday"],
+  "schedule": ["before 6am on Monday"],
+  "prConcurrentLimit": 2,
+  "labels": ["dependencies"],
   "enabledManagers": ["github-actions", "swift", "xcodegen"],
+  "vulnerabilityAlerts": { "labels": ["dependencies", "security"] },
   "packageRules": [
     {
-      "matchManagers": ["github-actions"],
       "groupName": "GitHub Actions",
-      "schedule": ["before 09:00 on Monday"]
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"]
     },
     {
-      "matchManagers": ["swift", "xcodegen"],
       "groupName": "Swift packages",
-      "schedule": ["before 09:00 on Monday"]
+      "matchManagers": ["swift", "xcodegen"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"]
     }
   ]
 }

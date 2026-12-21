@@ -8,21 +8,25 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 ## Layout
 
-`docs/spec/` (Specification; push payloads in `docs/spec/payloads/`), `docs/adr/`, `docs/simulator-checks.md`, `bin/` (helpers), `Packages/MoneyKit`, `App/`, `DueSoon/` (the widget extension), `Shared/` (code in the app and the extension), `project.yml`.
+`docs/spec/` (Specification; push payloads in `docs/spec/payloads/`), `docs/adr/`, `docs/blueprint-rules.md`, `docs/simulator-checks.md`, `bin/` (helpers), `Packages/MoneyKit`, `App/`, `DueSoon/` (the widget extension), `Shared/` (code in the app and the extension), `project.yml`.
 
-- A Markdown file over about 50 KB comes back cut short from a plain Read: split it at its headings into parts that lie flat beside it, the core listing its parts at the end (a spec: the file table in `docs/spec/README.md`). `bin/md-size` refuses one on every commit; a finished file that is only grepped can be exempted in `bin/md-size-exempt.txt`.
 - `Money.xcodeproj` is git-ignored and generated from `project.yml`. `bin/git-hooks/` regenerates it after every merge, commit and checkout (setup: the header of `bin/git-hooks/xcodegen`). Without the hooks, run `xcodegen generate` yourself.
 
 ## Where code goes
 
 - Logic without UIKit, WebKit, WidgetKit or ActivityKit goes in `Packages/MoneyKit`, test-first: `cd Packages/MoneyKit && swift test --disable-sandbox --scratch-path ../../build/kit` (`--disable-sandbox`: SwiftPM's manifest sandbox can't start inside a sandboxed Session, which macOS refuses to nest; `bin/check` passes the same to `xcodebuild` as `'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox'` and `-IDEPackageSupportDisableManifestSandbox=YES`).
-- `App/` is glue only. Debug-only hooks live in `App/Debug/` (files named `Debug*.swift`, excluded from Release) behind `#if DEBUG`; `App/ReleaseHooks.swift` holds their empty Release counterparts. A new Debug-only hook needs a line in `bin/release-gate-list.txt` in the same commit.
+- `App/` is glue only. Debug-only hooks live in `App/Debug/` (files named `Debug*.swift`, excluded from Release) behind `#if DEBUG`; `App/ReleaseHooks.swift` holds their empty Release counterparts.
 - Build with `-derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages`.
 - Release builds always use `https://money.grekko.de`; Debug builds take `xcrun simctl spawn <udid> defaults write de.grekko.money-ios baseURL http://localhost:<port>` (never a launch argument).
 
+## Blueprint rules
+
+Shared blueprint rules (Simulators, helpers, Markdown size, Debug-only code): `docs/blueprint-rules.md`. Add App-specific rules as their own lines here.
+
+@docs/blueprint-rules.md
+
 ## Simulators
 
-- Create, boot and shut down simulators only with `bin/simulator` (skill `ios-app-pipeline`, `reference/devices.md`): `create "<device>"`, `boot <udid>` (returns once booted; at the Mac-wide cap it waits itself for a slot, up to 540 s, naming the holders; exit 75 after that: run it again, never write your own retry loop, and on a second exit 75 in a row follow its message (Needs you entry; a holder goes only through the Command Center's `bin/cc simulator shutdown` after the Main Operator's Go with); run it with a Bash timeout of 600000 ms or in the background: the wait plus the boot can pass 10 minutes, and a killed call leaves the simulator booting, so run `boot` again), `down` before the Command Center's `bin/cc done`. Drive them through `bin/mcp.py` (tap by name with its `tap`, and name elements, never positions, in check docs), with a Bash timeout of 600000 ms and no `timeout` wrapper: it caps every answer and the whole run (540 s; split long tool lists across calls), waits for an `agent install` an earlier call left running, checks the agent's port before every call and stops on a shared one; when it stops, follow its message.
 - Run, stub and drive the App: `docs/simulator-checks.md`. Read the App's output with `xcrun simctl spawn <udid> log show`; `simctl launch --console` panicked this Mac's kernel, so it is never used.
 
 ## TestFlight
@@ -61,7 +65,7 @@ This repository is public. Never commit anything secret or private:
   - App Store Connect API keys (`AuthKey_<ASC_KEY_ID>.p8`), signing certificates, signing keychains, and `config` live in `~/.appstoreconnect/` (or environment variables).
   - The Money `Widget token` lives in the Mac's Keychain and in the iPhone/iPad shared Keychain group (`WidgetKeychain`), never in code, fixtures, or logs.
   - Debug stubs and tests use obvious dummy values only (`stub`, `@example.com`, `Muster…`).
-- `bin/git-hooks/pre-commit` runs `gitleaks` on staged changes (alongside `bin/md-size`) and refuses commits containing suspected secrets. Never bypass it with `--no-verify`.
+- Never bypass the pre-commit hook (gitleaks, `docs/blueprint-rules.md`) with `--no-verify`.
 - For a gitleaks false positive, put the fingerprint the hook prints into `.gitleaksignore` or add a `gitleaks:allow` comment, as `docs/blueprint-rules.md` describes.
 - If a secret is ever committed and pushed: assume it is compromised immediately. Stop, notify the Main Operator to **rotate/revoke the credential first**, then scrub it from git history (`git filter-repo`) and request GitHub cache purge if it appeared in a PR.
 
