@@ -3,10 +3,10 @@
 # Uploads a TestFlight build only when app code changed since the newest build in App Store Connect, then waits until
 # the build is VALID and in the internal group. Exits non-zero with the state it saw when that fails or times out.
 # With nothing to upload it checks (and waits for) the newest build the same way, so a re-run can't hide a failed one.
-# If the newest build failed processing, or its number is below the highest build in App Store Connect (a squash merge
-# lowered the commit count: testers' phones hold the higher one), it uploads HEAD under a new number above the highest.
-# The testflight/<build> tags bin/testflight makes are local to the Home repo; a clone without them falls back to the
-# commit count and may upload one extra build.
+# If the newest build failed processing and it is not HEAD's own commit, it uploads HEAD.
+# bin/testflight numbers a build the commit count of HEAD or above App Store Connect's highest, and tags it testflight/<build>
+# (local, never pushed): the tag maps a build to its commit and names the build to wait for. A clone without it falls back
+# to the commit count, so a build numbered above the count reads as "no commit matches" and uploads one extra build.
 #   bin/deploy             upload if needed, wait for TestFlight
 #   bin/deploy --dry-run   only say whether it would upload and why
 #   bin/deploy --self-test the same logic against fake asc and testflight in a throwaway repo
@@ -57,6 +57,7 @@ await_build() {
       PROCESSING) continue ;;
       *)
         echo "Build $want failed processing: $state." >&2
+        echo "Fix the cause and commit, or run bin/testflight by hand; deploy won't re-upload the same commit." >&2
         return 1 ;;
     esac
     beta=$("$ASC" GET "/v1/builds/$id/buildBetaDetail" 2>/dev/null | json 'd["attributes"]["internalBuildState"]' 2>/dev/null || true)
@@ -68,7 +69,7 @@ await_build() {
 }
 
 deploy() {
-  local dry=${1:-} info last state max commit c why
+  local dry=${1:-} info last state commit c why built
   cd "$(git rev-parse --show-toplevel)"
   APP_ID=$(app_id)
   [ -n "$APP_ID" ] || { echo "No App Store Connect app ID" >&2; return 1; }
@@ -77,27 +78,23 @@ deploy() {
   info=$(latest | json 'd["attributes"]["version"] + " " + d["attributes"]["processingState"]')
   read -r last state <<<"$info"
   [ -n "$last" ] || { echo "No build found in App Store Connect for app $APP_ID" >&2; return 1; }
-  # The highest build number of the app, the same query bin/testflight numbers above.
-  max=$("$ASC" GET "/v1/builds?filter[app]=$APP_ID&sort=-uploadedDate&limit=200" | python3 -I -c '
-import json, sys
-print(max([int(b["attributes"]["version"]) for b in json.load(sys.stdin)["data"] if b["attributes"]["version"].isdigit()] or [0]))')
-  # bin/testflight tags the commit it uploads testflight/<build> (the build number is the commit count of HEAD, or above
-  # the newest build in App Store Connect after a squash merge). Without that tag (an older build), the build number is
-  # the commit count on main's first-parent line.
-  commit=$(git rev-parse -q --verify "testflight/$last^{commit}" || true)
+  # The commit bin/testflight tagged testflight/<build>; without the tag (an older build, a clone), the commit on
+  # main's first-parent line whose commit count is the build number.
+  commit=$(git rev-parse -q --verify "refs/tags/testflight/$last^{commit}" || true)
   if [ -z "$commit" ]; then
     for c in $(git rev-list --first-parent HEAD); do
       [ "$(git rev-list --count "$c")" = "$last" ] && { commit=$c; break; }
     done
   fi
-  if [ "$last" -lt "$max" ]; then
-    why="newest build $last is below build $max on testers' phones"
-  elif [ -z "$commit" ]; then
+  if [ -z "$commit" ]; then
     why="no commit on this branch matches build $last"
   elif ! git diff --quiet "$commit" HEAD -- "${PATHS[@]}"; then
     why="$(git diff --name-only "$commit" HEAD -- "${PATHS[@]}" | wc -l | tr -d ' ') app files changed since build $last"
-  elif [ "$state" != VALID ] && [ "$state" != PROCESSING ]; then
+  elif [ "$state" != VALID ] && [ "$state" != PROCESSING ] && [ "$commit" != "$(git rev-parse HEAD)" ]; then
     why="build $last failed processing: $state"
+  elif [ "$dry" = --dry-run ] && [ "$state" != VALID ] && [ "$state" != PROCESSING ]; then
+    echo "would fail: build $last failed processing: $state"
+    return
   else
     echo "No app change since build $last (${commit:0:7}, $state), nothing to upload"
     [ "$dry" = --dry-run ] || await_build "$last"
@@ -107,8 +104,10 @@ print(max([int(b["attributes"]["version"]) for b in json.load(sys.stdin)["data"]
   echo "uploading: $why"
 
   "$TESTFLIGHT"
-  # The build bin/testflight just uploaded: the highest testflight/<build> tag on HEAD.
-  await_build "$(git tag --points-at HEAD 'testflight/*' | sed 's|^testflight/||' | sort -n | tail -1)"
+  # The build bin/testflight just uploaded: the highest testflight/<build> tag on HEAD (an older bin/testflight tags
+  # nothing and numbers by the commit count).
+  built=$(git tag --points-at HEAD 'testflight/*' | sed 's|^testflight/||' | sort -n | tail -1)
+  await_build "${built:-$(git rev-list --count HEAD)}"
 }
 
 self_test() {
@@ -121,10 +120,10 @@ self_test() {
   git init -q -b main
   git config user.email t@t; git config user.name t; git config commit.gpgsign false
   commit() { echo "$2" >"$1"; git add -A; git commit -qm "$2"; }
-  dry() {  # expected start of the output, newest build, processing state: two reads, no upload, no poll
+  dry() {  # expected start of the output, newest build, processing state: one read, no upload, no poll
     local want=$1; shift
     mode=--dry-run; run "$@"; mode=
-    [[ "$rc $n $calls $out" == "0 0 2 $want"* ]] || { echo "FAIL self-test '--dry-run $*': exit/uploaded/calls '$rc $n $calls', wanted '0 0 2' and '${want}…'"$'\n'"$out" >&2; exit 1; }
+    [[ "$rc $n $calls $out" == "0 0 1 $want"* ]] || { echo "FAIL self-test '--dry-run $*': exit/uploaded/calls '$rc $n $calls', wanted '0 0 1' and '${want}…'"$'\n'"$out" >&2; exit 1; }
   }
   commit App/a.swift 1; commit README.md 2
   # Fake asc: the newest build is $FAKE/version. $FAKE/state and $FAKE/beta hold one state per line; each read
@@ -146,26 +145,24 @@ if __name__ == "__main__":
     open(fake + "/calls", "a").write(path + "\n")
     if path.endswith("/buildBetaDetail"):
         print('{"data":{"attributes":{"internalBuildState":"%s"}}}' % next_line(fake + "/beta"))
-    elif "limit=200" in path:
-        v = open(fake + "/version").read().strip()
-        top = open(fake + "/max").read().strip() if os.path.exists(fake + "/max") else v
-        print('{"data":[%s]}' % ",".join('{"attributes":{"version":"%s"}}' % x for x in (v, top)))
     else:
         version = open(fake + "/version").read().strip()
         print('{"data":[{"id":"b1","attributes":{"version":"%s","processingState":"%s"}}]}' % (version, next_line(fake + "/state")))
 EOF
-  # Fake testflight: the build number is the commit count, or one above the newest build if that is more; tags the commit.
+  # Fake testflight: the build number is the commit count, or one above $FAKE/floor (App Store Connect's highest) if
+  # that is more; tags the commit testflight/<build> unless FAKE_NO_TAG is set.
   cat >"$t/tf" <<'EOF'
 #!/bin/bash
-n=$(git rev-list --count HEAD); v=$(cat "$FAKE/max" 2>/dev/null || cat "$FAKE/version")
-[ "$n" -gt "$v" ] || n=$((v + 1))
-echo "$n" >"$FAKE/version"; git tag -f "testflight/$n" HEAD >/dev/null; touch "$FAKE/uploaded"
+n=$(git rev-list --count HEAD); f=$(cat "$FAKE/floor" 2>/dev/null || echo 0)
+[ "$n" -gt "$f" ] || n=$((f + 1))
+echo "$n" >"$FAKE/version"; touch "$FAKE/uploaded"
+[ -n "${FAKE_NO_TAG:-}" ] || git tag -f "testflight/$n" HEAD >/dev/null
 EOF
   chmod +x "$t/asc" "$t/tf"
   run() {  # newest build, processing states, beta states; $mode is passed on; sets rc, out, n (1 if it uploaded), calls
     echo "$1" >"$t/fake/version"; printf '%s\n' $2 >"$t/fake/state"; printf '%s\n' ${3:-IN_BETA_TESTING} >"$t/fake/beta"
-    rm -f "$t/fake/uploaded" "$t/fake/max"; : >"$t/fake/calls"; [ -z "${maxv:-}" ] || echo "$maxv" >"$t/fake/max"
-    rc=0; out=$(FAKE=$t/fake ASC_APP_ID=${appid-A1} FAKE_NO_APP_ID=${noapp:-} DEPLOY_ASC=$t/asc DEPLOY_TESTFLIGHT=$t/tf POLL_SECONDS=0 POLL_LIMIT=2 "$here/bin/deploy" ${mode:-} 2>&1) || rc=$?
+    rm -f "$t/fake/uploaded" "$t/fake/floor"; : >"$t/fake/calls"; [ -z "${floorv:-}" ] || echo "$floorv" >"$t/fake/floor"
+    rc=0; out=$(FAKE=$t/fake FAKE_NO_TAG=${notag:-} ASC_APP_ID=${appid-A1} FAKE_NO_APP_ID=${noapp:-} DEPLOY_ASC=$t/asc DEPLOY_TESTFLIGHT=$t/tf POLL_SECONDS=0 POLL_LIMIT=2 "$here/bin/deploy" ${mode:-} 2>&1) || rc=$?
     calls=$(wc -l <"$t/fake/calls" | tr -d ' ')
     n=0; [ ! -f "$t/fake/uploaded" ] || n=1
   }
@@ -173,8 +170,9 @@ EOF
   run 2 VALID;      expect "0 0" "same build as HEAD: skip"
   run 1 VALID;      expect "0 0" "docs-only change since build: skip"
   run 1 "INVALID VALID"; expect "0 1" "newest build failed processing, HEAD differs: upload"
-  run 2 "INVALID VALID"; expect "0 1" "newest build failed processing, even for HEAD's own number: upload again"
-  dry "would upload: build 2 failed processing: INVALID" 2 INVALID
+  run 2 INVALID;    expect "1 0" "newest build failed processing and is HEAD: non-zero"
+  [[ $out == *"won't re-upload"* ]] || { echo "FAIL self-test: no advice after failed processing"$'\n'"$out" >&2; exit 1; }
+  dry "would fail: build 2 failed processing: INVALID" 2 INVALID
   dry "No app change" 2 VALID
   dry "would upload" 1 INVALID
   run 1 "PROCESSING PROCESSING VALID";  expect "0 0" "re-run while processing: waits for that build"
@@ -199,17 +197,23 @@ EOF
   [[ $(head -1 "$t/fake/calls") == "/v1/builds?filter[app]=P7&"* ]] || { echo "FAIL self-test: app_id() not used"$'\n'"$(cat "$t/fake/calls")" >&2; exit 1; }
   appid= noapp=1 run 7 VALID; expect "1 0" "bin/asc without app_id(): non-zero"
   [[ $out == *"bin/asc is older than this script"* && $calls == 0 ]] || { echo "FAIL self-test: no 'older' message, or calls made"$'\n'"$out" >&2; exit 1; }
-  # After a squash merge the newest build (50) is above the commit count; its tag maps it to its commit.
-  git tag testflight/50 HEAD; commit README.md 8
-  run 50 VALID;     expect "0 0" "docs-only change since a tagged build above the commit count: skip"
-  commit App/a.swift 9
-  run 50 VALID;     expect "0 1" "app change since a tagged build above the commit count: upload"
-  [[ $(cat "$t/fake/version") == 51 ]] || { echo "FAIL self-test: the upload did not number above the newest build (50)"$'\n'"$out" >&2; exit 1; }
-  # The newest upload (60, tagged, no app change since) is below the highest build in App Store Connect (80): upload above it.
-  git tag testflight/60 HEAD; commit README.md 10
-  maxv=80 run 60 VALID; expect "0 1" "newest build below the highest in ASC: upload"
-  [[ $(cat "$t/fake/version") == 81 ]] || { echo "FAIL self-test: the upload did not number above the highest build (80)"$'\n'"$out" >&2; exit 1; }
-  maxv=80 dry "would upload: newest build 60 is below build 80 on testers' phones" 60 VALID
+  # After a squash merge (or with App Store Connect ahead) bin/testflight numbers a build above the commit count (7 here)
+  # and tags it. The tag maps the build to its commit, and deploy waits for that number, not the count.
+  git tag testflight/50 HEAD; commit App/a.swift 8
+  floorv=50 run 50 VALID; expect "0 1" "app change since build 50: upload, then wait for the uploaded build 51"
+  [[ $out == *"Build 51 is VALID"* && $(git rev-parse testflight/51) == $(git rev-parse HEAD) ]] || { echo "FAIL self-test: did not wait for the build bin/testflight tagged (51)"$'\n'"$out" >&2; exit 1; }
+  commit README.md 9
+  run 51 VALID;     expect "0 0" "docs-only change since a tagged build above the commit count: skip"
+  # No tag (a clone, an older build): the commit count finds a build numbered by it, but not one numbered above it.
+  git tag -d testflight/51 >/dev/null
+  dry "would upload: no commit on this branch matches build 51" 51 VALID
+  run 9 VALID;      expect "0 0" "untagged build numbered by the commit count: found by the count, skip"
+  # An older bin/testflight tags nothing: deploy waits for the commit count.
+  commit App/a.swift 10
+  notag=1 run 9 VALID;  expect "0 1" "testflight tags nothing: wait for the commit count"
+  # HEAD's own build, numbered above the count, failed processing: stop, no upload.
+  git tag testflight/60 HEAD
+  run 60 INVALID;   expect "1 0" "HEAD's own tagged build above the count failed processing: non-zero, no upload"
   echo "ok  bin/deploy self-test"
 }
 
