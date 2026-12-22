@@ -66,6 +66,17 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         navigators.first { $0.value.rootViewController === controller.navigationController }?.key
     }
 
+    /// Whether `controller` belongs to this Tab Bar: in a tab's stack, or in a sheet over one. A page of a Tab Bar the
+    /// Login screen has replaced doesn't.
+    func owns(_ controller: UIViewController) -> Bool {
+        var next: UIViewController? = controller.navigationController ?? controller
+        while let current = next {
+            if current === self || navigators.values.contains(where: { $0.rootViewController === current }) { return true }
+            next = current.presentingViewController
+        }
+        return false
+    }
+
     /// The path of the tab whose web view is `webView`.
     func key(of webView: WKWebView?) -> String? {
         navigators.first { $0.value.session.webView === webView }?.key

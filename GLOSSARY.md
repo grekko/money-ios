@@ -22,3 +22,8 @@ _Avoid_: API key, Schlüssel
 
 **Widget access**:
 The native screen of Money iOS where the Main Operator pastes the Widget token from the Mac's clipboard. It shows whether it is on this iPhone, never its value.
+
+**Login screen**:
+The native screen of Money iOS that is the window's root, without the tab bar, while there is no Money session: Money's own Login page in a plain web view. One sign-in there serves every Tab, sheet and native request, since they share one cookie store. A page that lands on Money's Login brings it back.
+Code: `LoginViewController`, `AppRouter.showLogin`
+_Avoid_: login tab, sign-in sheet

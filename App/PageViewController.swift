@@ -6,7 +6,7 @@ import WebKit
 
 /// Hotwire's web view controller, titled by the page's `<title>` while it holds the web view (Hotwire 1.3.1 reads it
 /// once, when WebKit may not have it yet; G-HUI-1). Due soon carries the key button to Widget access: decided by the
-/// page that rendered, since a tab started at `/` shows Money's Login there until the Main Operator signs in.
+/// page that rendered: only Due soon is at `/`.
 /// A page that replaces another keeps showing it until it has rendered; on the same path (a sort, a month) it also
 /// keeps the scroll position (ADR 0002).
 final class PageViewController: HotwireWebViewController {
