@@ -237,7 +237,7 @@ struct ProposalRouteTests {
 
     /// SB-14: tapping the selected tab brings its page back only when the tab shows another page.
     @Test(arguments: [("/contracts/12", true), ("/spending", true), ("/contracts", false),
-                      ("/contracts?sort=amount", false), ("/session/new?return_to=%2Fcontracts", false)])
+                      ("/contracts?sort=amount", false)])
     func aTabThatLeftItsPage(top: String, expected: Bool) {
         #expect(tabs.retapReplaces("/contracts", top: URL(string: "https://money.grekko.de\(top)"), failed: false,
                                     base: base) == expected)
@@ -288,10 +288,9 @@ struct ProposalRouteTests {
 struct PageSwapTests {
     func url(_ path: String) -> URL { URL(string: "https://money.grekko.de\(path)")! }
 
-    /// ADR 0002: only a replace visit on the main stack keeps the old page, and never the Login's.
+    /// ADR 0002: only a replace visit on the main stack keeps the old page.
     @Test(arguments: [(true, false, "/contracts", true), (false, false, "/contracts", false),
-                      (true, true, "/spending", false), (true, false, "/session/new", false),
-                      (true, false, "/session", false)])
+                      (true, true, "/spending", false)])
     func keepsTheOldPage(replace: Bool, modal: Bool, previous: String, expected: Bool) {
         #expect(PageSwap.keepsOldPage(replace: replace, modal: modal, previous: url(previous)) == expected)
     }

@@ -36,7 +36,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// A widget tap's page, in the tab it belongs to.
     func open(path: String) {
         pendingPath = path
-        tabBar?.show(path: path)
+        if tabBar?.show(path: path) == false { pendingPath = nil }  // nothing will render to use it up
     }
 
     /// A new Tab Bar with a new preload, at launch and after each sign-in: only the selected tab starts (SB-12), at the
@@ -122,7 +122,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         case .accept:
             preloader.visitStarted(in: from)
             // A replace visit (every link in Money) shows the old page until the next has rendered, not Hotwire's
-            // blank one with a spinner (ADR 0002). Never the Login's.
+            // blank one with a spinner (ADR 0002).
             let previous = navigator.rootViewController.topViewController as? Visitable
             guard PageSwap.keepsOldPage(replace: proposal.options.action == .replace, modal: proposal.context == .modal,
                                         previous: previous?.currentVisitableURL), let previous else { return .accept }
@@ -139,7 +139,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         }
     }
 
-    /// Turbo's progress bar is the browser's; in the app a submit (the Login) shows the native spinner.
+    /// Turbo's progress bar is the browser's; in the app a submit shows the native spinner.
     func formSubmissionDidStart(to url: URL) {
         submitting = tabBar?.activeNavigator.activeNavigationController.topViewController as? Visitable
         submitting?.showVisitableActivityIndicator()

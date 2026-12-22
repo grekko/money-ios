@@ -18,9 +18,12 @@
   Hotwire Native user agent without the token (an older build), kept but hidden under `body.native-nav` with
   `Money-App native-nav/` (SB-4, SB-10). GET /__nav?l=<title>:<path>&l=… replaces its links until the next
   /__nav without any (Money's five again), to check SB-11.
-- Money's Login: without the `session_id` cookie a page redirects to `/session/new`; its form posts to `/session`
-  (email anything, password `stub` or STUB_PASSWORD), which sets the cookie and redirects back; a wrong password
-  redirects to `/session/new` with "Try another email address or password." (SB-8).
+- Money's Login: without the `session_id` cookie a page redirects to `/session/new` and the stub keeps that page's
+  path, as Money keeps it in the session; the form posts to `/session` (email anything, password `stub` or
+  STUB_PASSWORD), which sets the cookie and redirects to the kept path (`/` if none); a wrong password
+  redirects to `/session/new` with "Try another email address or password." (SB-8). Error pages are plain, like
+  Money's public/404.html and 500.html. GET /__return_to?path=<path> sets the kept path; GET /__fail_session?status=502
+  makes the next POST /session answer that status (the Login screen's "Try again").
 - GET /native/path_configuration/ios_v1.json serves App/path-configuration.json, without any login.
 - GET /api/v1/widget plays the widget endpoint: 401 without `Authorization: Bearer stub`, else STUB_WIDGET_PAYLOAD
   (default docs/spec/payloads/widget.json).
@@ -44,6 +47,12 @@ TURBO = os.environ.get("TURBO_JS") or next(iter(
         "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")), reverse=True)), None)
 PORT = 0
 sessions, kaputt = set(), [0]
+# As Money (Authentication concern): the page a visit without a session asked for stays on the server, and the
+# sign-in redirects there. `fail_session`: the status the next POST /session answers instead (GET /__fail_session).
+return_to, fail_session = ["/"], [0]
+# Money's public/404.html and 500.html: plain pages, with none of the layout's `data-turbo-track` elements.
+NOT_FOUND = b"<h1>The page you were looking for doesn't exist.</h1>"
+SERVER_ERROR = b"<h1>We're sorry, but something went wrong.</h1>"
 NAV = [("Due soon", "/"), ("Contracts", "/contracts"), ("Gaps", "/gaps"), ("Spending", "/spending"), ("Accounts", "/accounts")]
 nav_links = list(NAV)
 # Made-up contracts: id, provider, kind, covers, per month, next deadline (days from today, what).
@@ -132,7 +141,8 @@ class Handler(BaseHTTPRequestHandler):
         """True with Money's Login; else the redirect to /session/new was sent."""
         if self.cookies.get("session_id") in sessions:
             return True
-        self.redirect(f"/session/new?return_to={quote(self.path)}")
+        return_to[0] = self.path
+        self.redirect("/session/new")
         return False
 
     def do_POST(self):
@@ -147,17 +157,20 @@ class Handler(BaseHTTPRequestHandler):
             sys.stdout.flush()
             return self.send(204)
         if url.path == "/session":
-            back = parse_qs(url.query).get("return_to", ["/"])[0]
+            if fail_session[0]:
+                status, fail_session[0] = fail_session[0], 0
+                return self.send(status, b"<h1>Bad Gateway</h1>" if status == 502 else SERVER_ERROR)
             if body.get("password", [""])[0] != PASSWORD:
                 return self.redirect("/session/new?alert=1")
             sid = secrets.token_hex(8)
             sessions.add(sid)
+            back, return_to[0] = return_to[0], "/"
             return self.redirect(back if back.startswith("/") and not back.startswith("//") else "/",
                                  [("Set-Cookie", f"session_id={sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=630720000")])
         if url.path in ("/costs", "/costs/1", "/costs/1/amount_change") and self.signed_in():
             # Money's save in the app: refresh the page behind the form (turbo-rails' refresh_or_redirect_to).
             return self.redirect("/refresh_historical_location" if "Hotwire Native" in self.ua else "/spending")
-        self.send(404)
+        self.send(404, NOT_FOUND)
 
     def do_GET(self):
         url = urlparse(self.path)
@@ -176,10 +189,15 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/__logout":
             sessions.clear()
             return self.send(204)
+        if url.path == "/__return_to":
+            return_to[0] = query.get("path", ["/"])[0]
+            return self.send(204)
+        if url.path == "/__fail_session":
+            fail_session[0] = int(query.get("status", ["502"])[0])
+            return self.send(204)
         if url.path == "/session/new":
-            back = query.get("return_to", ["/"])[0]
             alert = "Try another email address or password." if "alert" in query else ""
-            form = (f'<h1>Sign in</h1><form method="post" action="/session?return_to={quote(back)}">'
+            form = (f'<h1>Sign in</h1><form method="post" action="/session">'
                     '<input type="email" name="email_address" placeholder="Email" autocomplete="username">'
                     '<input type="password" name="password" placeholder="Password" autocomplete="current-password">'
                     '<input type="submit" value="Sign in"></form>')
@@ -191,7 +209,7 @@ class Handler(BaseHTTPRequestHandler):
                             f'<div>{todo}</div><div>{html.escape(covers)}</div></a>' for i, p, _, covers, _, d, todo in CONTRACTS)
             return self.send(200, page("Due soon", f"<h1>Due soon</h1><p>Every deadline in the next 90 days, soonest first.</p>{cards}", self.ua))
         if url.path == "/contracts" and query.get("fail") == ["1"]:
-            return self.send(500, b"<h1>We're sorry, but something went wrong.</h1>")
+            return self.send(500, SERVER_ERROR)
         if url.path == "/contracts":
             by_amount = query.get("sort") == ["amount"]
             found = CONTRACTS_LIST[:1] if query.get("q") == ["short"] else CONTRACTS_LIST
@@ -205,7 +223,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/contracts/"):
             found = [c for c in CONTRACTS_LIST if str(c[0]) == url.path.rsplit("/", 1)[1]]
             if not found:
-                return self.send(404, page("Not found", "<h1>Not found</h1>", self.ua))
+                return self.send(404, NOT_FOUND)
             i, p, kind, covers, amount, d, todo = found[0]
             cost = '<p><a href="/costs/1/edit">Musterstream</a>: 4,37 €</p>' if i == 12 else ""
             return self.send(200, page(p, f'<p><a href="/contracts">‹ Contracts</a></p>{cost}'
@@ -228,7 +246,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/accounts/"):
             found = [a for a in ACCOUNTS if str(a[0]) == url.path.rsplit("/", 1)[1]]
             if not found:
-                return self.send(404, page("Not found", "<h1>Not found</h1>", self.ua))
+                return self.send(404, NOT_FOUND)
             _, n, bank, amount = found[0]
             return self.send(200, page(n, f'<p><a href="/accounts">‹ Accounts</a></p><h1>{n}</h1><p>{bank} · {amount}</p>', self.ua))
         if url.path == "/costs/1/edit":
@@ -245,9 +263,9 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/kaputt":
             kaputt[0] += 1
             if kaputt[0] % 2:
-                return self.send(500, b"<h1>We're sorry, but something went wrong.</h1>")
+                return self.send(500, SERVER_ERROR)
             return self.send(200, page("Kaputt", "<h1>Healed</h1>", self.ua))
-        self.send(404, page("Not found", "<h1>Not found</h1>", self.ua))
+        self.send(404, NOT_FOUND)
 
 
 def serve(port):
@@ -276,7 +294,8 @@ def self_test():
 
     checks = []
     s, h, _ = get("/contracts/12")
-    checks.append(("a page without Login redirects to /session/new", s == 302 and h["Location"].startswith("/session/new")))
+    checks.append(("a page without Login redirects to /session/new", s == 302 and h["Location"] == "/session/new"))
+
     sessions.add("s")
     both = {"Cookie": "session_id=s"}
     s, _, body = get("/", both)
@@ -306,6 +325,19 @@ def self_test():
     device = json.dumps({"apns_token": "aa01", "environment": "sandbox"}).encode()
     checks.append(("devices: redirect to the Login without the cookie", post("/native/devices", device) == 303))
     checks.append(("devices: 204 with the Login's cookie", post("/native/devices", device, both) == 204))
+    def sign_in():
+        try:
+            opener.open(urllib.request.Request(f"http://localhost:{PORT}/session", data=b"password=stub", method="POST"))
+        except urllib.error.HTTPError as e:
+            return e.code, e.headers.get("Location")
+
+    get("/contracts?fail=1")  # without the cookie: kept
+    checks.append(("the sign-in redirects to the page that asked", sign_in() == (303, "/contracts?fail=1")))
+    checks.append(("then to / again", sign_in() == (303, "/")))
+    get("/__fail_session?status=502")
+    checks.append(("a failing sign-in answers its status once", sign_in() == (502, None) and sign_in()[0] == 303))
+    s, _, body = get("/costs", both)
+    checks.append(("an error page is plain (no Turbo-tracked elements)", s == 404 and b"data-turbo-track" not in body))
     server.shutdown()
     failed = [name for name, ok in checks if not ok]
     for name, ok in checks:

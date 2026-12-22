@@ -89,12 +89,10 @@ extension [MoneyTab] {
     }
 
     /// Whether tapping the selected tab `path` loads its own page (SB-14): its stack shows another page, or one that
-    /// `failed` to load. Not its own page with another query (a sort, a month), and not Money's Login, which a reload
-    /// would empty.
+    /// `failed` to load. Not its own page with another query (a sort, a month).
     public func retapReplaces(_ path: String, top: URL?, failed: Bool, base: URL) -> Bool {
         guard let top else { return false }
         if failed { return true }
-        guard MoneyTab.signedIn(path: MoneyTab.path(of: top)) else { return false }
         return tab(for: top, base: base)?.path != path
     }
 
@@ -136,10 +134,9 @@ public enum ProposalRoute: Equatable, Sendable {
 /// A replace visit's swap of one page controller for the next (ADR 0002).
 public enum PageSwap {
     /// Whether the new controller shows the page of `previous` until its own has rendered: a replace visit on the
-    /// main stack, from any page but Money's Login.
+    /// main stack, from a page.
     public static func keepsOldPage(replace: Bool, modal: Bool, previous: URL?) -> Bool {
-        guard replace, !modal, let previous else { return false }
-        return MoneyTab.signedIn(path: MoneyTab.path(of: previous))
+        replace && !modal && previous != nil
     }
 
     /// A visit to the same path (a sort, a month) keeps the scroll position.

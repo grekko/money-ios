@@ -32,7 +32,7 @@ Persona: the Main Operator. Screens: the live pages of `money.grekko.de` (Due so
 
 ## Checked on the simulator
 
-Checked 2026-12-22 on an iPad Pro 13-inch (M5) and an iPhone Duo, iOS 27.3, against `bin/stub-server` (ADR 0005): SB-1 (the Login screen, no tab bar), SB-8, SB-9 (one sign-in opens all five tabs and a sheet; a session ended with `__logout` and met by a link, by a form in a sheet and by a cold widget link brings the Login screen back as the root, the widget's page after the sign-in; one `POST /session` each time; the preload starts again), SB-12 after each sign-in, SB-6 on the Login screen. Earlier checks of SB-9 (reload of tabs showing the Login) no longer apply.
+Checked 2026-12-22 on an iPad Pro 13-inch (M5) and an iPhone Duo, iOS 27.3, against `bin/stub-server` (ADR 0005): SB-1 (the Login screen, no tab bar), SB-8, SB-9 (one sign-in opens all five tabs and a sheet; a session ended with `__logout` and met by a link, by a form in a sheet and by a cold widget link brings the Login screen back as the root, the widget's page after the sign-in; one `POST /session` each time; the preload starts again), SB-12 after each sign-in, SB-6 on the Login screen. Earlier checks of SB-9 (reload of tabs showing the Login) no longer apply. Checked the same day on an iPhone Duo after QA's findings: a return URL that answers 404 or 500 still ends in Due soon after one `POST /session`; a 502 on `POST /session` and the stub stopped before "go" show "Can't reach Money" with "Try again" on the Login screen.
 
 Against `bin/stub-server`: SB-1, SB-2, SB-4 to SB-14. On the iPhone, with the live server: SB-1 (`docs/simulator-checks.md`).
 
