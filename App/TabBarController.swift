@@ -66,6 +66,17 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         navigators.first { $0.value.rootViewController === controller.navigationController }?.key
     }
 
+    /// Whether `controller` belongs to this Tab Bar: in a tab's stack, or in a sheet over one. A page of a Tab Bar the
+    /// Login screen has replaced doesn't.
+    func owns(_ controller: UIViewController) -> Bool {
+        var next: UIViewController? = controller.navigationController ?? controller
+        while let current = next {
+            if current === self || navigators.values.contains(where: { $0.rootViewController === current }) { return true }
+            next = current.presentingViewController
+        }
+        return false
+    }
+
     /// The path of the tab whose web view is `webView`.
     func key(of webView: WKWebView?) -> String? {
         navigators.first { $0.value.session.webView === webView }?.key
@@ -108,16 +119,20 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     }
 
     /// A widget tap (DW-10): its tab, then the page in place of the tab's unless it is the tab's own.
-    func show(path: String) {
+    /// Whether a page is to render: not when the tab already shows its own page, which only pops to it.
+    @discardableResult
+    func show(path: String) -> Bool {
         let home = moneyTabs.home(of: path)
         select(home.path)
         let navigator = navigators[home.path]!
-        if moneyTabs.tab(for: AppConfig.url(path: path), base: AppConfig.base) == home {
-            start(home.path)
-            navigator.clearAll(animated: false)
-        } else {
+        guard moneyTabs.tab(for: AppConfig.url(path: path), base: AppConfig.base) == home else {
             navigator.route(AppConfig.url(path: path), options: VisitOptions(action: .replace))
+            return true
         }
+        let hadPage = loadedKeys.contains(home.path)
+        start(home.path)
+        navigator.clearAll(animated: false)
+        return !hadPage
     }
 }
 

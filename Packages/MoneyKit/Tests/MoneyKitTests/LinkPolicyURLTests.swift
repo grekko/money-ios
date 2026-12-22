@@ -23,3 +23,18 @@ private let bases = [URL(string: "https://money.grekko.de")!, URL(string: "http:
         #expect(LinkPolicy.url(path: path, base: base) == base)
     }
 }
+
+@Suite struct LoginURLTests {
+    @Test(arguments: bases)
+    func moneysLoginAndItsSubmitAreTheLogin(base: URL) {
+        #expect(LinkPolicy.isLogin(URL(string: "/session/new?return_to=%2Fgaps", relativeTo: base)!.absoluteURL, base: base))
+        #expect(LinkPolicy.isLogin(URL(string: "/session", relativeTo: base)!.absoluteURL, base: base))
+        #expect(LinkPolicy.isLogin(LinkPolicy.loginURL(base: base), base: base))
+    }
+
+    @Test(arguments: bases)
+    func everyOtherPageIsNot(base: URL) {
+        #expect(!LinkPolicy.isLogin(URL(string: "/contracts/12", relativeTo: base)!.absoluteURL, base: base))
+        #expect(!LinkPolicy.isLogin(URL(string: "https://evil.example/session/new")!, base: base))
+    }
+}
