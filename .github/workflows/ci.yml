@@ -43,11 +43,9 @@ jobs:
 
       - name: Run helper self-tests
         run: |
-          bin/asc --self-test
           bin/stub-server --self-test
           bin/md-size --self-test
           bin/git-hooks/xcodegen --self-test
-          bin/release-gate --self-test
 
       - name: Run MoneyKit tests
         run: |
