@@ -1,358 +1,386 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="title desc">
-  <title id="title">Money — Personal contracts and spending companion for iPhone and iPad</title>
-  <desc id="desc">Stylised banner for the Money iOS and iPadOS companion app showing the Money calendar app icon, title, tagline, and abstract iPad and iPhone views featuring the Due soon widget, deadline reminders, and blue, cyan, and orange accents.</desc>
-
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">Money iOS — Personal iPhone and iPad companion for Money</title>
+  <desc id="banner-desc">Banner for Money iOS showing the calendar app icon, native tabs, deadline push reminders, and the Due soon widget.</desc>
   <defs>
-    <!-- Canvas clip & background gradients -->
-    <clipPath id="cardClip">
-      <rect x="0.5" y="0.5" width="1279" height="399" rx="22" ry="22"/>
-    </clipPath>
+    <style>
+      .font-display {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      .font-ui {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
 
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#090F1D"/>
-      <stop offset="52%" stop-color="#0D182F"/>
-      <stop offset="100%" stop-color="#091224"/>
+      /* Light mode (default) */
+      .bg-card { fill: url(#hero-bg-light); stroke: #D4E1F2; stroke-width: 1.25; }
+      .grid-layer { fill: url(#dot-grid-light); }
+      .glow-right-el { fill: url(#glow-right-light); }
+      .glow-warm-el { fill: url(#glow-warm-light); }
+      .card-shadow-g { filter: url(#card-shadow-light); }
+      .ink-primary { fill: #0B172A; }
+      .ink-secondary { fill: #3E5370; }
+      .ink-muted { fill: #5F7594; }
+      .accent-fill { fill: #0060DF; }
+      .accent-stroke { stroke: #0060DF; }
+      .badge-pill { fill: #DCEBFF; stroke: #BDD8FC; stroke-width: 1; }
+      .tab-active-pill { fill: #DCEBFF; }
+      .feature-pill { fill: #FFFFFF; stroke: #D5E2F2; stroke-width: 1; }
+      .ui-card { fill: #FFFFFF; stroke: #D4E1F2; stroke-width: 1; }
+      .ui-card-alt { fill: #F4F7FC; stroke: #D4E1F2; stroke-width: 0.85; }
+      .ui-divider { stroke: #E6EEF8; stroke-width: 1; }
+      .urgent-pill { fill: #FFF1E2; stroke: #FCD6AD; stroke-width: 0.9; }
+      .urgent-text { fill: #C45B00; }
+      .urgent-dot { fill: #FF8A1F; }
+      .bar-blue { fill: #0060DF; }
+      .bar-cyan { fill: #0EA5E9; }
+      .phone-frame { fill: #1B283C; }
+      .phone-screen { fill: #F8FAFE; }
+      .phone-tab-bg { fill: #FFFFFF; }
+      .phone-tab-stroke { stroke: #7A8FA9; }
+      .phone-tab-fill { fill: #7A8FA9; }
+      .phone-island { fill: #0F172A; }
+
+      /* Dark mode */
+      @media (prefers-color-scheme: dark) {
+        .bg-card { fill: url(#hero-bg-dark); stroke: #253854; }
+        .grid-layer { fill: url(#dot-grid-dark); }
+        .glow-right-el { fill: url(#glow-right-dark); }
+        .glow-warm-el { fill: url(#glow-warm-dark); }
+        .card-shadow-g { filter: url(#card-shadow-dark); }
+        .ink-primary { fill: #F3F7FF; }
+        .ink-secondary { fill: #B4C6DE; }
+        .ink-muted { fill: #849BB8; }
+        .accent-fill { fill: #52A8FF; }
+        .accent-stroke { stroke: #52A8FF; }
+        .badge-pill { fill: #152D4F; stroke: #274C7D; }
+        .tab-active-pill { fill: #152D4F; }
+        .feature-pill { fill: #17253B; stroke: #293F5E; }
+        .ui-card { fill: #162338; stroke: #2B4060; }
+        .ui-card-alt { fill: #1C2C45; stroke: #2B4060; }
+        .ui-divider { stroke: #243754; }
+        .urgent-pill { fill: #36220E; stroke: #633B14; }
+        .urgent-text { fill: #FFA538; }
+        .urgent-dot { fill: #FF9F2E; }
+        .bar-blue { fill: #52A8FF; }
+        .bar-cyan { fill: #38BDF8; }
+        .phone-frame { fill: #364B6B; }
+        .phone-screen { fill: #0F1A2C; }
+        .phone-tab-bg { fill: #152236; }
+        .phone-tab-stroke { stroke: #6F87A6; }
+        .phone-tab-fill { fill: #6F87A6; }
+        .phone-island { fill: #070C14; }
+      }
+    </style>
+
+    <!-- Hero Gradients (Light & Dark) -->
+    <linearGradient id="hero-bg-light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5F8FD"/>
+      <stop offset="100%" stop-color="#EBF2FC"/>
+    </linearGradient>
+    <linearGradient id="hero-bg-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E1626"/>
+      <stop offset="100%" stop-color="#132038"/>
     </linearGradient>
 
-    <radialGradient id="glowBlue" cx="72%" cy="38%" r="48%">
-      <stop offset="0%" stop-color="#1F80F2" stop-opacity="0.30"/>
-      <stop offset="55%" stop-color="#1E40AF" stop-opacity="0.10"/>
-      <stop offset="100%" stop-color="#090F1D" stop-opacity="0"/>
-    </radialGradient>
-
-    <radialGradient id="glowCyan" cx="88%" cy="22%" r="36%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
-    </radialGradient>
-
-    <radialGradient id="glowAmber" cx="62%" cy="86%" r="34%">
-      <stop offset="0%" stop-color="#FF8A1F" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="#FF8A1F" stop-opacity="0"/>
-    </radialGradient>
-
-    <!-- App icon gradient (mirrors Money AppIcon.icon royal blue to deep cobalt) -->
-    <linearGradient id="iconGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#1F80F2"/>
+    <!-- App Icon Gradient (matches App/AppIcon.icon/icon.json) -->
+    <linearGradient id="app-icon-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1F7FF2"/>
       <stop offset="100%" stop-color="#052E7A"/>
     </linearGradient>
 
-    <!-- Background abstract horizon ribbon (cyan/blue, colour-blind safe) -->
-    <linearGradient id="bgCurveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#1F80F2" stop-opacity="0.0"/>
-      <stop offset="30%" stop-color="#38BDF8" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#7DD3FC" stop-opacity="0.78"/>
-    </linearGradient>
+    <!-- Ambient Glows (Light & Dark) -->
+    <radialGradient id="glow-right-light" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2580F5" stop-opacity="0.16"/>
+      <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#2580F5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-right-dark" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1E75EB" stop-opacity="0.24"/>
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#1E75EB" stop-opacity="0"/>
+    </radialGradient>
 
-    <linearGradient id="bgAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.13"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.0"/>
-    </linearGradient>
+    <radialGradient id="glow-warm-light" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF8A1F" stop-opacity="0.13"/>
+      <stop offset="100%" stop-color="#FF8A1F" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-warm-dark" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF8A1F" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FF8A1F" stop-opacity="0"/>
+    </radialGradient>
 
-    <!-- Horizon timeline bar gradients inside iPad -->
-    <linearGradient id="barCyanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#7DD3FC"/>
-      <stop offset="100%" stop-color="#1F80F2"/>
-    </linearGradient>
+    <!-- Subtle Dot Grid (Light & Dark) -->
+    <pattern id="dot-grid-light" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.15" fill="#B9CCE4" fill-opacity="0.5"/>
+    </pattern>
+    <pattern id="dot-grid-dark" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.15" fill="#314A6E" fill-opacity="0.55"/>
+    </pattern>
 
-    <linearGradient id="barAmberGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FFB347"/>
-      <stop offset="100%" stop-color="#FF8A1F"/>
-    </linearGradient>
-
-    <!-- Device frame gradients & soft elevation shadows -->
-    <linearGradient id="deviceFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#26334D"/>
-      <stop offset="50%" stop-color="#141C2E"/>
-      <stop offset="100%" stop-color="#1E293B"/>
-    </linearGradient>
-
-    <linearGradient id="deviceBezelStroke" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.50"/>
-      <stop offset="50%" stop-color="#475569" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#94A3B8" stop-opacity="0.35"/>
-    </linearGradient>
-
-    <filter id="deviceShadow" x="-18%" y="-14%" width="136%" height="140%">
-      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#020617" flood-opacity="0.65"/>
+    <!-- Shadows (Light & Dark) -->
+    <filter id="card-shadow-light" x="-12%" y="-14%" width="124%" height="134%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0B1F44" flood-opacity="0.09"/>
+    </filter>
+    <filter id="card-shadow-dark" x="-12%" y="-14%" width="124%" height="134%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.42"/>
     </filter>
 
-    <filter id="iconShadow" x="-35%" y="-25%" width="170%" height="180%">
-      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#020617" flood-opacity="0.55"/>
+    <filter id="icon-shadow" x="-18%" y="-18%" width="136%" height="142%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#052E7A" flood-opacity="0.3"/>
     </filter>
 
-    <clipPath id="ipadScreenClip">
-      <rect x="688" y="64" width="388" height="266" rx="14" ry="14"/>
+    <linearGradient id="grid-fade-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="grid-fade-mask">
+      <rect x="480" y="8" width="712" height="344" fill="url(#grid-fade-grad)"/>
+    </mask>
+
+    <clipPath id="hero-clip">
+      <rect x="8" y="8" width="1184" height="344" rx="28"/>
     </clipPath>
 
-    <clipPath id="iphoneScreenClip">
-      <rect x="1026" y="78" width="166" height="284" rx="22" ry="22"/>
+    <clipPath id="phone-screen-clip">
+      <rect x="930" y="42" width="212" height="276" rx="26"/>
     </clipPath>
+
+    <!-- Reusable Money App Icon (1024x1024 geometry from App/AppIcon.icon) -->
+    <g id="money-app-icon">
+      <rect x="0" y="0" width="1024" height="1024" rx="230" fill="url(#app-icon-bg)"/>
+      <rect x="8" y="8" width="1008" height="1008" rx="224" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="14"/>
+      <rect x="212" y="262" width="600" height="560" rx="80" fill="#FFFFFF"/>
+      <path d="M212 342a80 80 0 0 1 80-80h440a80 80 0 0 1 80 80v80H212z" fill="#DCE6F2"/>
+      <rect x="352" y="202" width="44" height="120" rx="22" fill="#FFFFFF"/>
+      <rect x="628" y="202" width="44" height="120" rx="22" fill="#FFFFFF"/>
+      <g fill="#9FB3CC">
+        <rect x="276" y="480" width="52" height="40" rx="10"/>
+        <rect x="381" y="480" width="52" height="40" rx="10"/>
+        <rect x="486" y="480" width="52" height="40" rx="10"/>
+        <rect x="591" y="480" width="52" height="40" rx="10"/>
+        <rect x="696" y="480" width="52" height="40" rx="10"/>
+        <rect x="276" y="562" width="52" height="40" rx="10"/>
+        <rect x="381" y="562" width="52" height="40" rx="10"/>
+        <rect x="486" y="562" width="52" height="40" rx="10"/>
+        <rect x="591" y="562" width="52" height="40" rx="10"/>
+        <rect x="696" y="562" width="52" height="40" rx="10"/>
+        <rect x="276" y="644" width="52" height="40" rx="10"/>
+        <rect x="381" y="644" width="52" height="40" rx="10"/>
+        <rect x="486" y="644" width="52" height="40" rx="10"/>
+        <rect x="696" y="644" width="52" height="40" rx="10"/>
+        <rect x="276" y="726" width="52" height="40" rx="10"/>
+        <rect x="381" y="726" width="52" height="40" rx="10"/>
+        <rect x="486" y="726" width="52" height="40" rx="10"/>
+        <rect x="591" y="726" width="52" height="40" rx="10"/>
+        <rect x="696" y="726" width="52" height="40" rx="10"/>
+      </g>
+      <circle cx="617" cy="664" r="62" fill="#FF8A1F"/>
+    </g>
   </defs>
 
-  <g clip-path="url(#cardClip)">
-    <!-- Solid card base (reads cleanly on GitHub light and dark themes) -->
-    <rect x="0" y="0" width="1280" height="400" fill="url(#bgGrad)"/>
-    <rect x="0" y="0" width="1280" height="400" fill="url(#glowBlue)"/>
-    <rect x="0" y="0" width="1280" height="400" fill="url(#glowCyan)"/>
-    <rect x="0" y="0" width="1280" height="400" fill="url(#glowAmber)"/>
+  <!-- Main Banner Card -->
+  <rect x="8" y="8" width="1184" height="344" rx="28" class="bg-card"/>
 
-    <!-- Subtle architectural grid lines -->
-    <g stroke="#CBD5E1" stroke-opacity="0.045" stroke-width="1">
-      <line x1="0" y1="80" x2="1280" y2="80"/>
-      <line x1="0" y1="160" x2="1280" y2="160"/>
-      <line x1="0" y1="240" x2="1280" y2="240"/>
-      <line x1="0" y1="320" x2="1280" y2="320"/>
-      <line x1="256" y1="0" x2="256" y2="400"/>
-      <line x1="512" y1="0" x2="512" y2="400"/>
-      <line x1="768" y1="0" x2="768" y2="400"/>
-      <line x1="1024" y1="0" x2="1024" y2="400"/>
-    </g>
-
-    <!-- Sweeping background abstract cadence curve behind the devices -->
-    <path d="M555 344 C640 330, 700 288, 775 274 C850 260, 900 206, 985 190 C1060 176, 1135 128, 1280 104 L1280 400 L555 400 Z"
-          fill="url(#bgAreaGrad)"/>
-    <path d="M555 344 C640 330, 700 288, 775 274 C850 260, 900 206, 985 190 C1060 176, 1135 128, 1280 104"
-          fill="none" stroke="url(#bgCurveGrad)" stroke-width="2" stroke-linecap="round"/>
-
-    <!-- LEFT COLUMN: App Icon + Title + Tagline + Product Capability Pills -->
-    <g transform="translate(76, 92)">
-      <!-- Money App Icon Squircle (78x78, faithfully scaled from App/AppIcon.icon) -->
-      <rect x="0" y="0" width="78" height="78" rx="18" ry="18" fill="url(#iconGrad)" filter="url(#iconShadow)"/>
-      <rect x="0.75" y="0.75" width="76.5" height="76.5" rx="17.25" ry="17.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.5"/>
-
-      <!-- Calendar motif (1024x1024 icon geometry scaled to 78x78) -->
-      <g transform="scale(0.076171875)">
-        <rect x="212" y="262" width="600" height="560" rx="80" fill="#FFFFFF"/>
-        <path d="M212 342a80 80 0 0 1 80-80h440a80 80 0 0 1 80 80v80H212z" fill="#DCE6F2"/>
-        <rect x="352" y="202" width="44" height="120" rx="22" fill="#FFFFFF"/>
-        <rect x="628" y="202" width="44" height="120" rx="22" fill="#FFFFFF"/>
-        <!-- Row 1 -->
-        <rect x="276" y="480" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="381" y="480" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="486" y="480" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="591" y="480" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="696" y="480" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <!-- Row 2 -->
-        <rect x="276" y="562" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="381" y="562" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="486" y="562" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="591" y="562" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="696" y="562" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <!-- Row 3 (col 4 replaced by highlighted deadline day) -->
-        <rect x="276" y="644" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="381" y="644" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="486" y="644" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="696" y="644" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <!-- Row 4 -->
-        <rect x="276" y="726" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="381" y="726" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="486" y="726" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="591" y="726" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <rect x="696" y="726" width="52" height="40" rx="10" fill="#9FB3CC"/>
-        <!-- Highlighted deadline circle -->
-        <circle cx="617" cy="664" r="62" fill="#FF8A1F"/>
-      </g>
-
-      <!-- Title -->
-      <text x="98" y="61"
-            font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif"
-            font-size="66" font-weight="700" letter-spacing="-2" fill="#F8FAFC">Money</text>
-
-      <!-- One-line product tagline -->
-      <text x="2" y="124"
-            font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif"
-            font-size="22" font-weight="400" letter-spacing="-0.2" fill="#CBD5E1">Contracts, deadlines &amp; spending for iPhone and iPad</text>
-
-      <!-- Subtle divider accent line -->
-      <line x1="2" y1="152" x2="56" y2="152" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"/>
-
-      <!-- Quiet product capability pills -->
-      <g transform="translate(0, 174)"
-         font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif"
-         font-size="13" font-weight="500" fill="#CBD5E1">
-        <!-- Native Tabs -->
-        <rect x="0" y="0" width="108" height="30" rx="15" fill="#13203A" stroke="#334155" stroke-width="1"/>
-        <circle cx="15" cy="15" r="3.5" fill="#3987E5"/>
-        <text x="26" y="19.5">Native Tabs</text>
-
-        <!-- Due soon Widget -->
-        <rect x="118" y="0" width="146" height="30" rx="15" fill="#13203A" stroke="#334155" stroke-width="1"/>
-        <circle cx="133" cy="15" r="3.5" fill="#38BDF8"/>
-        <text x="144" y="19.5">Due soon Widget</text>
-
-        <!-- Push Reminders -->
-        <rect x="274" y="0" width="140" height="30" rx="15" fill="#13203A" stroke="#334155" stroke-width="1"/>
-        <circle cx="289" cy="15" r="3.5" fill="#FF8A1F"/>
-        <text x="300" y="19.5">Push Reminders</text>
-
-        <!-- Lock Screen -->
-        <rect x="424" y="0" width="112" height="30" rx="15" fill="#13203A" stroke="#334155" stroke-width="1"/>
-        <circle cx="439" cy="15" r="3.5" fill="#7DD3FC"/>
-        <text x="450" y="19.5">Lock Screen</text>
-      </g>
-    </g>
-
-    <!-- RIGHT COMPOSITION: Layered Stylised iPad + iPhone Frames (Abstract UI only, zero real data) -->
-
-    <!-- iPad Frame (midground, landscape) -->
-    <g filter="url(#deviceShadow)">
-      <rect x="678" y="54" width="408" height="286" rx="22" ry="22" fill="url(#deviceFrameGrad)"/>
-      <rect x="678.75" y="54.75" width="406.5" height="284.5" rx="21.25" ry="21.25" fill="none" stroke="url(#deviceBezelStroke)" stroke-width="1.5"/>
-    </g>
-
-    <!-- iPad Screen Contents (top tab bar + 90-day horizon overview + deadline rows) -->
-    <g clip-path="url(#ipadScreenClip)">
-      <rect x="688" y="64" width="388" height="266" fill="#0B1120"/>
-
-      <!-- Top native tab bar (5 tabs: Due soon active, Contracts, Gaps, Spending, Accounts) -->
-      <rect x="688" y="64" width="388" height="36" fill="#10192D"/>
-      <line x1="688" y1="100" x2="1076" y2="100" stroke="#1E293B" stroke-width="1"/>
-      <rect x="704" y="74" width="54" height="16" rx="8" fill="#1F80F2" fill-opacity="0.32" stroke="#3987E5" stroke-opacity="0.65" stroke-width="1"/>
-      <rect x="714" y="80" width="34" height="4" rx="2" fill="#E2E8F0"/>
-      <rect x="770" y="80" width="36" height="4" rx="2" fill="#475569"/>
-      <rect x="818" y="80" width="24" height="4" rx="2" fill="#475569"/>
-      <rect x="854" y="80" width="34" height="4" rx="2" fill="#475569"/>
-      <rect x="900" y="80" width="34" height="4" rx="2" fill="#475569"/>
-      <!-- Subtle Widget access key mark -->
-      <g stroke="#38BDF8" stroke-opacity="0.85" stroke-width="1.4" fill="none" stroke-linecap="round">
-        <circle cx="984" cy="82" r="3"/>
-        <line x1="987" y1="82" x2="996" y2="82"/>
-        <line x1="993" y1="82" x2="993" y2="85"/>
-      </g>
-
-      <!-- Main Due soon 90-day Horizon & Spending Cadence Card -->
-      <rect x="704" y="114" width="300" height="122" rx="12" fill="#111B30" stroke="#1E293B" stroke-width="1"/>
-
-      <!-- Card header bars + urgent indicator pill -->
-      <rect x="720" y="128" width="58" height="5.5" rx="2.75" fill="#64748B"/>
-      <rect x="720" y="139" width="92" height="9.5" rx="4" fill="#E2E8F0" fill-opacity="0.92"/>
-      <!-- Urgent pill (orange + exclamation icon second signal) -->
-      <rect x="932" y="130" width="56" height="18" rx="9" fill="#FF8A1F" fill-opacity="0.20" stroke="#FF8A1F" stroke-opacity="0.45" stroke-width="0.9"/>
-      <circle cx="943" cy="139" r="4.5" fill="#FF8A1F"/>
-      <line x1="943" y1="136.6" x2="943" y2="139.5" stroke="#0B1120" stroke-width="1.3" stroke-linecap="round"/>
-      <circle cx="943" cy="141.3" r="0.7" fill="#0B1120"/>
-      <rect x="952" y="137.2" width="28" height="3.6" rx="1.8" fill="#FFB347"/>
-
-      <!-- Subtle baseline & 90-day timeline track -->
-      <line x1="720" y1="214" x2="988" y2="214" stroke="#334155" stroke-opacity="0.65" stroke-width="1"/>
-      <line x1="720" y1="184" x2="988" y2="184" stroke="#334155" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="3 4"/>
-
-      <!-- Abstract monthly cadence bars + upcoming deadline markers (orange = soon, cyan = upcoming) -->
-      <g>
-        <rect x="724" y="176" width="22" height="38" rx="5" fill="url(#barAmberGrad)"/>
-        <rect x="756" y="190" width="22" height="24" rx="5" fill="url(#barCyanGrad)" fill-opacity="0.88"/>
-        <rect x="788" y="168" width="22" height="46" rx="5" fill="url(#barCyanGrad)"/>
-        <rect x="820" y="184" width="22" height="30" rx="5" fill="url(#barCyanGrad)" fill-opacity="0.78"/>
-        <rect x="852" y="160" width="22" height="54" rx="5" fill="url(#barCyanGrad)"/>
-        <rect x="884" y="180" width="22" height="34" rx="5" fill="url(#barCyanGrad)" fill-opacity="0.82"/>
-        <rect x="916" y="172" width="22" height="42" rx="5" fill="url(#barCyanGrad)" fill-opacity="0.90"/>
-        <rect x="948" y="192" width="22" height="22" rx="5" fill="url(#barCyanGrad)" fill-opacity="0.65"/>
-      </g>
-
-      <!-- Glowing urgent marker dot above first bar -->
-      <circle cx="735" cy="166" r="8.5" fill="#FF8A1F" fill-opacity="0.18"/>
-      <circle cx="735" cy="166" r="4" fill="#FF8A1F"/>
-      <circle cx="735" cy="166" r="1.9" fill="#FFF7ED"/>
-
-      <!-- Abstract Deadline Rows below card (geometric bars only, zero real names or numbers) -->
-      <g transform="translate(704, 246)">
-        <!-- Row 1: Urgent deadline (orange + exclamation badge) -->
-        <rect x="0" y="0" width="300" height="22" rx="6" fill="#111B30"/>
-        <circle cx="14" cy="11" r="4.5" fill="#FF8A1F"/>
-        <line x1="14" y1="8.7" x2="14" y2="11.5" stroke="#0B1120" stroke-width="1.3" stroke-linecap="round"/>
-        <circle cx="14" cy="13.2" r="0.7" fill="#0B1120"/>
-        <rect x="26" y="7.5" width="58" height="6" rx="3" fill="#E2E8F0"/>
-        <rect x="94" y="8.5" width="44" height="4" rx="2" fill="#475569"/>
-        <rect x="242" y="6" width="46" height="10" rx="5" fill="#FF8A1F" fill-opacity="0.22"/>
-        <rect x="252" y="9.5" width="26" height="3" rx="1.5" fill="#FF8A1F"/>
-
-        <!-- Row 2: Upcoming deadline (cyan) -->
-        <rect x="0" y="27" width="300" height="22" rx="6" fill="#111B30"/>
-        <circle cx="14" cy="38" r="3.5" fill="#38BDF8"/>
-        <rect x="26" y="34.5" width="48" height="6" rx="3" fill="#CBD5E1"/>
-        <rect x="84" y="35.5" width="52" height="4" rx="2" fill="#475569"/>
-        <rect x="242" y="33" width="46" height="10" rx="5" fill="#38BDF8" fill-opacity="0.20"/>
-        <rect x="251" y="36.5" width="28" height="3" rx="1.5" fill="#38BDF8"/>
-
-        <!-- Row 3: Later deadline (sky blue) -->
-        <rect x="0" y="54" width="300" height="22" rx="6" fill="#111B30"/>
-        <circle cx="14" cy="65" r="3.5" fill="#7DD3FC"/>
-        <rect x="26" y="61.5" width="66" height="6" rx="3" fill="#CBD5E1"/>
-        <rect x="102" y="62.5" width="38" height="4" rx="2" fill="#475569"/>
-        <rect x="242" y="60" width="46" height="10" rx="5" fill="#38BDF8" fill-opacity="0.16"/>
-        <rect x="254" y="63.5" width="22" height="3" rx="1.5" fill="#7DD3FC"/>
-      </g>
-    </g>
-
-    <!-- iPhone Frame (foreground, overlapping right side of iPad) -->
-    <g filter="url(#deviceShadow)">
-      <rect x="1018" y="70" width="182" height="300" rx="30" ry="30" fill="url(#deviceFrameGrad)"/>
-      <rect x="1018.75" y="70.75" width="180.5" height="298.5" rx="29.25" ry="29.25" fill="none" stroke="url(#deviceBezelStroke)" stroke-width="1.5"/>
-    </g>
-
-    <!-- iPhone Screen Contents (Pure Black OLED — Due soon widget + Push Deadline Reminder) -->
-    <g clip-path="url(#iphoneScreenClip)">
-      <rect x="1026" y="78" width="166" height="284" fill="#05080F"/>
-
-      <!-- Dynamic Island -->
-      <rect x="1077" y="88" width="64" height="16" rx="8" fill="#111827" stroke="#1F2937" stroke-width="1"/>
-      <circle cx="1089" cy="96" r="3" fill="#FF8A1F"/>
-      <rect x="1114" y="94.2" width="18" height="3.6" rx="1.8" fill="#38BDF8"/>
-
-      <!-- Abstract Due soon Home Screen Widget Card (4 deadline rows + footer) -->
-      <rect x="1038" y="118" width="142" height="154" rx="18" fill="#0C111D" stroke="#1E293B" stroke-width="1"/>
-
-      <g transform="translate(1050, 132)">
-        <!-- Row 1: Urgent deadline (<= 7 days: orange exclamation icon + orange pill) -->
-        <rect x="0" y="0" width="46" height="5.5" rx="2.75" fill="#F1F5F9"/>
-        <rect x="0" y="9" width="30" height="3.5" rx="1.75" fill="#64748B"/>
-        <circle cx="80" cy="6" r="4.5" fill="#FF8A1F"/>
-        <line x1="80" y1="3.7" x2="80" y2="6.5" stroke="#0C111D" stroke-width="1.3" stroke-linecap="round"/>
-        <circle cx="80" cy="8.2" r="0.7" fill="#0C111D"/>
-        <rect x="89" y="3.5" width="29" height="5" rx="2.5" fill="#FF8A1F"/>
-
-        <!-- Row 2: Upcoming deadline -->
-        <rect x="0" y="26" width="54" height="5.5" rx="2.75" fill="#E2E8F0"/>
-        <rect x="0" y="35" width="38" height="3.5" rx="1.75" fill="#64748B"/>
-        <rect x="85" y="29.5" width="33" height="5" rx="2.5" fill="#38BDF8"/>
-
-        <!-- Row 3: Upcoming deadline -->
-        <rect x="0" y="52" width="42" height="5.5" rx="2.75" fill="#E2E8F0"/>
-        <rect x="0" y="61" width="34" height="3.5" rx="1.75" fill="#64748B"/>
-        <rect x="89" y="55.5" width="29" height="5" rx="2.5" fill="#7DD3FC"/>
-
-        <!-- Row 4: Later deadline -->
-        <rect x="0" y="78" width="50" height="5.5" rx="2.75" fill="#CBD5E1"/>
-        <rect x="0" y="87" width="26" height="3.5" rx="1.75" fill="#475569"/>
-        <rect x="92" y="81.5" width="26" height="5" rx="2.5" fill="#64748B"/>
-
-        <!-- Widget footer divider + count/time bar -->
-        <line x1="0" y1="104" x2="118" y2="104" stroke="#1E293B" stroke-width="1"/>
-        <rect x="0" y="114" width="52" height="4.5" rx="2.25" fill="#64748B"/>
-        <rect x="84" y="113" width="34" height="6" rx="3" fill="#38BDF8"/>
-      </g>
-
-      <!-- Abstract Push Deadline Reminder Card below Widget -->
-      <rect x="1038" y="284" width="142" height="54" rx="16" fill="#0F172A" stroke="#26354F" stroke-width="1"/>
-      <!-- Mini Money calendar icon badge -->
-      <rect x="1048" y="297" width="28" height="28" rx="7" fill="url(#iconGrad)"/>
-      <rect x="1053.5" y="304" width="17" height="15.5" rx="2.8" fill="#FFFFFF"/>
-      <path d="M1053.5 306.8a2.8 2.8 0 0 1 2.8-2.8h11.4a2.8 2.8 0 0 1 2.8 2.8v1.8h-17z" fill="#DCE6F2"/>
-      <rect x="1057.2" y="302.2" width="1.8" height="3.6" rx="0.9" fill="#FFFFFF"/>
-      <rect x="1065" y="302.2" width="1.8" height="3.6" rx="0.9" fill="#FFFFFF"/>
-      <circle cx="1065" cy="314.5" r="2.2" fill="#FF8A1F"/>
-      <!-- Notification header + body bars -->
-      <rect x="1084" y="301" width="58" height="5.5" rx="2.75" fill="#E2E8F0"/>
-      <rect x="1084" y="311" width="76" height="4" rx="2" fill="#94A3B8"/>
-      <rect x="1084" y="319" width="48" height="4" rx="2" fill="#64748B"/>
-      <!-- Urgent reminder dot -->
-      <circle cx="1166" cy="303.5" r="3" fill="#FF8A1F"/>
-
-      <!-- Home Indicator -->
-      <rect x="1084" y="352" width="50" height="3.5" rx="1.75" fill="#475569"/>
-    </g>
+  <!-- Clipped Background Ambience -->
+  <g clip-path="url(#hero-clip)">
+    <rect x="480" y="8" width="712" height="344" class="grid-layer" mask="url(#grid-fade-mask)"/>
+    <ellipse cx="890" cy="185" rx="340" ry="220" class="glow-right-el"/>
+    <ellipse cx="670" cy="145" rx="180" ry="130" class="glow-warm-el"/>
+    <ellipse cx="106" cy="128" rx="130" ry="110" class="glow-right-el"/>
   </g>
 
-  <!-- Crisp outer border for both GitHub light & dark themes -->
-  <rect x="0.75" y="0.75" width="1278.5" height="398.5" rx="22" ry="22" fill="none" stroke="#94A3B8" stroke-opacity="0.24" stroke-width="1.5"/>
+  <!-- ==================== LEFT COLUMN: BRAND & SUMMARY ==================== -->
+
+  <!-- App Icon -->
+  <g filter="url(#icon-shadow)" transform="translate(52, 74) scale(0.09375)">
+    <use href="#money-app-icon"/>
+  </g>
+
+  <!-- Platform Pill -->
+  <rect x="172" y="76" width="128" height="26" rx="13" class="badge-pill"/>
+  <text x="236" y="93.5" text-anchor="middle" class="font-ui accent-fill" font-size="12.5" font-weight="600" letter-spacing="0.2">iPhone &amp; iPad</text>
+
+  <!-- Wordmark -->
+  <text x="170" y="164" class="font-display ink-primary" font-size="62" font-weight="700" letter-spacing="-1.8">Money</text>
+
+  <!-- Tagline -->
+  <text x="52" y="212" class="font-display ink-primary" font-size="18.5" font-weight="600" letter-spacing="-0.2">Companion app for the self-hosted Money tracker</text>
+  <text x="52" y="238" class="font-ui ink-secondary" font-size="14.5" font-weight="400">Native tabs, deadline push reminders, and the Due soon widget.</text>
+
+  <!-- Feature Pills -->
+  <g transform="translate(52, 268)">
+    <!-- Pill 1: Native Tabs -->
+    <rect x="0" y="0" width="120" height="34" rx="17" class="feature-pill"/>
+    <g transform="translate(14, 9.5)" fill="none" class="accent-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="0.5" y="1" width="14" height="12.5" rx="2.5"/>
+      <line x1="0.5" y1="9.5" x2="14.5" y2="9.5"/>
+      <circle cx="4.5" cy="11.6" r="0.7" class="accent-fill" stroke="none"/>
+      <circle cx="7.5" cy="11.6" r="0.7" class="accent-fill" stroke="none"/>
+      <circle cx="10.5" cy="11.6" r="0.7" class="accent-fill" stroke="none"/>
+    </g>
+    <text x="35" y="21.5" class="font-ui ink-primary" font-size="13" font-weight="500">Native Tabs</text>
+
+    <!-- Pill 2: Push Reminders -->
+    <rect x="132" y="0" width="148" height="34" rx="17" class="feature-pill"/>
+    <g transform="translate(146, 9)" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7.5 1.8a4.2 4.2 0 0 0-4.2 4.2v2.7L2 10.5v.8h11v-.8l-1.3-1.8V6a4.2 4.2 0 0 0-4.2-4.2z" class="accent-stroke"/>
+      <path d="M6 13.2a1.7 1.7 0 0 0 3 0" class="accent-stroke"/>
+      <circle cx="12.2" cy="2.6" r="2.3" class="urgent-dot" stroke="none"/>
+    </g>
+    <text x="167" y="21.5" class="font-ui ink-primary" font-size="13" font-weight="500">Push Reminders</text>
+
+    <!-- Pill 3: Due soon Widget -->
+    <rect x="292" y="0" width="154" height="34" rx="17" class="feature-pill"/>
+    <g transform="translate(306, 9.5)" fill="none" class="accent-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="0.5" y="1" width="14" height="12.5" rx="3"/>
+      <line x1="3.8" y1="5.2" x2="11.2" y2="5.2"/>
+      <line x1="3.8" y1="9" x2="8.5" y2="9"/>
+    </g>
+    <text x="327" y="21.5" class="font-ui ink-primary" font-size="13" font-weight="500">Due soon Widget</text>
+  </g>
+
+  <!-- ==================== RIGHT COLUMN: FLOATING iOS SHOWCASE ==================== -->
+
+  <!-- 1. Floating iOS Push Notification Banner -->
+  <g class="card-shadow-g">
+    <rect x="576" y="44" width="326" height="74" rx="18" class="ui-card"/>
+    <!-- Mini App Icon -->
+    <g transform="translate(592, 62) scale(0.037109375)">
+      <use href="#money-app-icon"/>
+    </g>
+    <!-- Notification Copy -->
+    <text x="642" y="76" class="font-ui ink-primary" font-size="13" font-weight="700">Deadline reminder</text>
+    <text x="886" y="75.5" text-anchor="end" class="font-ui ink-muted" font-size="11.5" font-weight="500">now</text>
+    <text x="642" y="96.5" class="font-ui ink-secondary" font-size="12.5" font-weight="400">Example Insurance · Cancel within 2 d</text>
+  </g>
+
+  <!-- 2. Floating "Due soon" Home Screen Medium Widget (modeled on DueSoonWidget.swift) -->
+  <g class="card-shadow-g">
+    <rect x="576" y="134" width="326" height="184" rx="22" class="ui-card"/>
+
+    <!-- Row 1: Urgent deadline (orange + exclamation icon + text) -->
+    <text x="596" y="160" class="font-ui ink-primary" font-size="13.5" font-weight="600">Example Insurance</text>
+    <text x="596" y="176" class="font-ui ink-muted" font-size="11.5" font-weight="400">Cancel by</text>
+    <g transform="translate(808, 150)">
+      <rect x="0" y="0" width="76" height="24" rx="12" class="urgent-pill"/>
+      <circle cx="14" cy="12" r="6" class="urgent-dot"/>
+      <rect x="13.1" y="8.2" width="1.8" height="4.6" rx="0.9" fill="#FFFFFF"/>
+      <circle cx="14" cy="14.9" r="1" fill="#FFFFFF"/>
+      <text x="25" y="16" class="font-ui urgent-text" font-size="12" font-weight="700">in 2 d</text>
+    </g>
+
+    <line x1="596" y1="188" x2="884" y2="188" class="ui-divider"/>
+
+    <!-- Row 2 -->
+    <text x="596" y="209" class="font-ui ink-primary" font-size="13.5" font-weight="600">Demo Energy</text>
+    <text x="596" y="225" class="font-ui ink-muted" font-size="11.5" font-weight="400">Fixed price ends</text>
+    <text x="884" y="216" text-anchor="end" class="font-ui ink-primary" font-size="12.5" font-weight="600">in 12 d</text>
+
+    <line x1="596" y1="237" x2="884" y2="237" class="ui-divider"/>
+
+    <!-- Row 3 -->
+    <text x="596" y="258" class="font-ui ink-primary" font-size="13.5" font-weight="600">Sample Mobile</text>
+    <text x="596" y="274" class="font-ui ink-muted" font-size="11.5" font-weight="400">Ends</text>
+    <text x="884" y="265" text-anchor="end" class="font-ui ink-primary" font-size="12.5" font-weight="600">in 40 d</text>
+
+    <!-- Widget Footer -->
+    <text x="596" y="302" class="font-ui ink-muted" font-size="11" font-weight="500">3 due soon · 09:00</text>
+    <text x="884" y="302" text-anchor="end" class="font-ui accent-fill" font-size="11" font-weight="600">Due soon</text>
+  </g>
+
+  <!-- 3. Sleek iPhone Companion Preview (Hotwire Native + Native Tabs) -->
+  <g class="card-shadow-g">
+    <!-- Outer Device Bezel -->
+    <rect x="924" y="36" width="224" height="288" rx="32" class="phone-frame"/>
+    <!-- Screen -->
+    <rect x="930" y="42" width="212" height="276" rx="26" class="phone-screen"/>
+
+    <g clip-path="url(#phone-screen-clip)">
+      <!-- Dynamic Island -->
+      <rect x="1008" y="51" width="56" height="14" rx="7" class="phone-island"/>
+
+      <!-- Native Navigation Bar -->
+      <text x="946" y="90" class="font-display ink-primary" font-size="16" font-weight="700" letter-spacing="-0.3">Due soon</text>
+      <!-- Key icon (Widget access button) -->
+      <g transform="translate(1110, 77)" fill="none" class="accent-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="5.5" cy="7.5" r="3.2"/>
+        <path d="M8.5 7.5H15"/>
+        <path d="M12.5 7.5V10"/>
+        <path d="M14.5 7.5V9.5"/>
+      </g>
+
+      <!-- Mini Spending / Overview Graphic Card (purely abstract blue & cyan bars) -->
+      <rect x="944" y="102" width="184" height="66" rx="12" class="ui-card-alt"/>
+      <text x="956" y="120" class="font-ui ink-muted" font-size="10" font-weight="600">NEXT 90 DAYS</text>
+      <circle cx="1113" cy="116" r="4" class="urgent-dot"/>
+      <!-- Abstract clean blue/cyan bars -->
+      <rect x="956" y="142" width="16" height="16" rx="4" class="bar-cyan" fill-opacity="0.45"/>
+      <rect x="980" y="132" width="16" height="26" rx="4" class="bar-cyan" fill-opacity="0.72"/>
+      <rect x="1004" y="136" width="16" height="22" rx="4" class="bar-blue" fill-opacity="0.62"/>
+      <rect x="1028" y="124" width="16" height="34" rx="4" class="bar-blue"/>
+      <rect x="1052" y="138" width="16" height="20" rx="4" class="bar-cyan" fill-opacity="0.8"/>
+      <rect x="1076" y="128" width="16" height="30" rx="4" class="bar-blue" fill-opacity="0.85"/>
+      <rect x="1100" y="144" width="16" height="14" rx="4" class="urgent-dot"/>
+
+      <!-- Compact Deadline Rows inside Web UI -->
+      <rect x="944" y="177" width="184" height="34" rx="10" class="ui-card"/>
+      <circle cx="959" cy="194" r="4.5" class="urgent-dot"/>
+      <rect x="971" y="188" width="84" height="5.5" rx="2.75" class="ink-primary" fill-opacity="0.8"/>
+      <rect x="971" y="197.5" width="52" height="4" rx="2" class="ink-muted" fill-opacity="0.5"/>
+      <text x="1118" y="197.5" text-anchor="end" class="font-ui urgent-text" font-size="10.5" font-weight="700">2 d</text>
+
+      <rect x="944" y="218" width="184" height="34" rx="10" class="ui-card"/>
+      <circle cx="959" cy="235" r="4.5" class="bar-cyan"/>
+      <rect x="971" y="229" width="70" height="5.5" rx="2.75" class="ink-primary" fill-opacity="0.75"/>
+      <rect x="971" y="238.5" width="60" height="4" rx="2" class="ink-muted" fill-opacity="0.5"/>
+      <text x="1118" y="238.5" text-anchor="end" class="font-ui ink-secondary" font-size="10.5" font-weight="600">12 d</text>
+
+      <!-- Native Bottom Tab Bar (5 tabs from Money's top nav) -->
+      <rect x="930" y="264" width="212" height="54" class="phone-tab-bg"/>
+      <line x1="930" y1="264" x2="1142" y2="264" class="ui-divider"/>
+
+      <!-- Active Tab Pill Highlight (Tab 1: Due soon) -->
+      <rect x="938" y="270" width="36" height="28" rx="9" class="tab-active-pill"/>
+
+      <!-- Tab 1: Calendar (Active) -->
+      <g transform="translate(949, 276.5)" fill="none" class="accent-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1" y="2.5" width="12" height="11" rx="2.2"/>
+        <line x1="1" y1="6.2" x2="13" y2="6.2"/>
+        <line x1="4.5" y1="0.8" x2="4.5" y2="3.2"/>
+        <line x1="9.5" y1="0.8" x2="9.5" y2="3.2"/>
+        <circle cx="9.2" cy="10" r="1.2" class="urgent-dot" stroke="none"/>
+      </g>
+
+      <!-- Tab 2: Contracts (Document) -->
+      <g transform="translate(989, 276.5)" fill="none" class="phone-tab-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="1.5" width="10" height="12" rx="2"/>
+        <line x1="4.5" y1="5.5" x2="9.5" y2="5.5"/>
+        <line x1="4.5" y1="8.5" x2="8.5" y2="8.5"/>
+      </g>
+
+      <!-- Tab 3: Gaps (Timeline/Split) -->
+      <g transform="translate(1028.5, 276.5)" fill="none" class="phone-tab-stroke" stroke-width="1.5" stroke-linecap="round">
+        <line x1="1.5" y1="4.5" x2="6" y2="4.5"/>
+        <line x1="9" y1="4.5" x2="13" y2="4.5"/>
+        <line x1="1.5" y1="9.5" x2="12.5" y2="9.5"/>
+        <circle cx="7.5" cy="4.5" r="1" class="phone-tab-fill" stroke="none"/>
+      </g>
+
+      <!-- Tab 4: Spending (Bars) -->
+      <g transform="translate(1069, 276.5)" fill="none" class="phone-tab-stroke" stroke-width="1.6" stroke-linecap="round">
+        <line x1="2.5" y1="12.5" x2="2.5" y2="8.5"/>
+        <line x1="7" y1="12.5" x2="7" y2="3.5"/>
+        <line x1="11.5" y1="12.5" x2="11.5" y2="6.5"/>
+      </g>
+
+      <!-- Tab 5: Accounts (Card) -->
+      <g transform="translate(1108.75, 276.5)" fill="none" class="phone-tab-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1" y="3" width="12.5" height="9.5" rx="2"/>
+        <line x1="1" y1="6.5" x2="13.5" y2="6.5"/>
+      </g>
+
+      <!-- Home Indicator -->
+      <rect x="1002" y="309" width="68" height="3.5" rx="1.75" class="phone-tab-fill" fill-opacity="0.45"/>
+    </g>
+  </g>
 </svg>
