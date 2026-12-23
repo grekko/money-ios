@@ -13,16 +13,24 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.window = window
         // Visible first: a page routed while the window is hidden never appears.
         window.makeKeyAndVisible()
-        AppRouter.shared.attach(window)
-        // A widget tap that launched the app (DW-5, DW-10): the Tab Bar exists now.
-        open(connectionOptions.urlContexts)
+        // A widget tap that launched the app (DW-5, DW-10): its page is the first to load, the Widget access screen comes
+        // over the Tab Bar.
+        let contexts = connectionOptions.urlContexts
+        AppRouter.shared.attach(window, opening: path(in: contexts))
+        openWidgetAccess(in: contexts)
     }
 
-    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { open(contexts) }
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        openWidgetAccess(in: contexts)
+        if let path = path(in: contexts) { AppRouter.shared.open(path: path) }
+    }
 
-    private func open(_ contexts: Set<UIOpenURLContext>) {
+    private func path(in contexts: Set<UIOpenURLContext>) -> String? {
+        contexts.lazy.compactMap { AppLink.path(of: $0.url) }.first
+    }
+
+    private func openWidgetAccess(in contexts: Set<UIOpenURLContext>) {
         if contexts.contains(where: { AppLink.opensWidgetAccess($0.url) }) { AppRouter.shared.showWidgetAccess() }
-        if let path = contexts.lazy.compactMap({ AppLink.path(of: $0.url) }).first { AppRouter.shared.open(path: path) }
     }
 
     private static func configureHotwire() {
