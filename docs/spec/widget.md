@@ -38,7 +38,7 @@ The days left are counted on the iPhone, from `date` and the device's today, so 
 - **DW-7** Given offline, HTML, 429 or 5xx after a good answer, then the widget keeps the last deadlines, with "<time> · not updated" in the footer (medium) or a line of its own (small); without an earlier answer, "Money not reachable".
 - **DW-8** Given `count` 0, then the widget shows "Nothing due in 90 days".
 - **DW-9** Given the last answer is from yesterday, then the time shows with its date ("13 Dec 21:40"), and the days left count from today (the midnight entry).
-- **DW-10** When the Main Operator taps a medium row, then the app opens that Contract; tapping elsewhere opens Due soon.
+- **DW-10** When the Main Operator taps a medium row, then the app opens that Contract; tapping elsewhere opens Due soon. A page that belongs to no tab, from a widget or a push, opens in Due soon (the tab `/`), else in the first tab.
 - **DW-11** Given one line on the clipboard, when the Main Operator taps "Paste widget access", then the Keychain item is written, the clipboard is empty, "Saved" shows and the widget reloads; given anything else (empty, two or more lines, a line with spaces), "Copy the token from the Mac first" shows and nothing is written.
 - **DW-12** Given an answer from another origin (another host, or Money's host on another scheme or port), then it counts as "not updated", never as data; and given a 200 whose Content-Type isn't JSON, the same.
 

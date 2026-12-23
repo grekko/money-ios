@@ -21,7 +21,7 @@ Rejected:
 
 The Main Operator decided that Money's tabs are Transactions (`/transactions`), Due soon (`/`), Contracts (`/contracts`), Spending (`/spending`) and Accounts (`/accounts`); Gaps is a page under Contracts, `/contracts/gaps`, and `/gaps` redirects there (approved in chat for Handoff #2359). Installed apps read the new list from Money; the app's own copies follow:
 
-- A fresh install starts from the five above, in that order, and opens on the first tab, Transactions. An install with the old five stored shows them until its first page, then takes the new list and keeps its selected tab (its path stays a tab).
+- A fresh install starts from the five above, in that order, and opens on the first tab, Transactions. An install with the old five stored shows them until its first page, then takes the new list and keeps its selected tab (its path stays a tab). Gaps is the exception: with Gaps selected, the change selects the first tab, Transactions.
 - Symbols: `/transactions` gets `list.bullet.rectangle`; `/gaps` has none any more.
 - The bundled path configuration matches Money's `ios_v1.yml`: `^/transactions$` is a tab root, `^/gaps$` is not.
 - A page that belongs to no tab (a widget tap, a push) opens in Due soon when a tab `/` exists, else in the first tab. Before, it took the first tab, which was Due soon.

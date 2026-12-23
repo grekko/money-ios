@@ -7,7 +7,7 @@
 
 - http://localhost:<port> plays Money with Turbo Drive and made-up data: Transactions `/transactions` (the app's first
   tab), Due soon `/` (cards linking to their Contract), Contracts `/contracts` (20 rows,
-  sort links `?sort=amount`; at its end `?q=short` with one row and `?fail=1`, which answers 500), a Contract `/contracts/<id>`, Gaps `/contracts/gaps` (`/gaps` redirects there; a "Gaps" link on Contracts), a
+  sort links `?sort=amount`; at its end `?q=short` with one row and `?fail=1`, which answers 500), a Contract `/contracts/<id>`, Gaps `/contracts/gaps` (`/gaps` redirects there; a "Gaps" link at the top of Contracts), a
   "Broken" link on Gaps to `/kaputt`, which answers 500 on every other request (SB-6's "Try again" heals it), and
   Spending `/spending` (month links `?month=<n>`, a Contract, a link to Contracts and one to a row of it `/contracts#c12`, "Add cost"
   `/costs/new`, and the cost "Musterstream" `/costs/1/edit` with its amount-change form, also linked from Contract 12;
@@ -206,7 +206,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.signed_in():
             return
         if url.path == "/transactions":
-            return self.send(200, page("Transactions", '<h1>Transactions</h1><p>Muster Rewe -12,34 €</p><p><a href="/transactions?filter=gaps">Gaps only</a> · <a href="/transactions">All</a></p>', self.ua))
+            return self.send(200, page("Transactions", '<h1>Transactions</h1><p>Muster Rewe -12,34 €</p>', self.ua))
         if url.path == "/gaps":
             return self.redirect("/contracts/gaps")
         if url.path == "/":
@@ -223,8 +223,8 @@ class Handler(BaseHTTPRequestHandler):
                             for i, p, _, _, amount, _, _ in rows)
             sort = '<p>Sort: <a href="/contracts">next deadline</a> · <a href="/contracts?sort=amount">amount</a></p>'
             # At the end of the list, so the short result and the failure start from a scrolled page.
-            filters = '<p><a href="/contracts?q=short">Only one</a> · <a href="/contracts?fail=1">Failing filter</a></p><p><a href="/contracts/gaps">Gaps</a></p>'
-            return self.send(200, page("Contracts", f"<h1>Contracts</h1>{sort}{cards}{filters}", self.ua))
+            filters = '<p><a href="/contracts?q=short">Only one</a> · <a href="/contracts?fail=1">Failing filter</a></p>'
+            return self.send(200, page("Contracts", f'<h1>Contracts</h1><p><a href="/contracts/gaps">Gaps</a></p>{sort}{cards}{filters}', self.ua))
         if url.path == "/contracts/gaps":
             return self.send(200, page("Gaps", '<p><a href="/contracts">‹ Contracts</a></p><h1>Gaps</h1><p>Unconfirmed: none.</p><p><a href="/kaputt">Broken</a></p>', self.ua))
         if url.path.startswith("/contracts/"):
@@ -310,6 +310,9 @@ def self_test():
     s, _, body = get("/spending", {**both, "User-Agent": "Money iOS; app-version: 1.1; Money-App native-nav/1; Hotwire Native iOS"})
     checks.append(("the app with the token gets nav.main, hidden", s == 200 and b'<body class="native-nav"><nav class="main">' in body
                    and b'<a href="/spending">Spending</a>' in body))
+    s, h, _ = get("/gaps", both)
+    checks.append(("/gaps redirects to /contracts/gaps", s == 302 and h["Location"] == "/contracts/gaps"))
+    checks.append(("/contracts/gaps answers 200", get("/contracts/gaps", both)[0] == 200))
     s, _, body = get("/accounts/1", both)
     checks.append(("an account page links back to Accounts", s == 200 and "‹ Accounts".encode() in body))
     s, _, body = get("/session/new")
