@@ -141,6 +141,18 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     }
 }
 
+/// A tab's stack. Hotwire dismisses before every page it routes, and UIKit passes a tab's `dismiss` on to the Tab Bar:
+/// a tab getting its first page in the background (the preload, SB-12) would close the sheet that is open there.
+final class TabNavigationController: HotwireNavigationController {
+    override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+        if viewControllers.isEmpty, let tabBarController, tabBarController.selectedViewController !== self {
+            completion?()
+            return
+        }
+        super.dismiss(animated: flag, completion: completion)
+    }
+}
+
 extension MoneyTab {
     /// The page has no symbol: the app's own for Money's known tabs, one neutral symbol for any other (ADR 0001).
     var symbol: String {

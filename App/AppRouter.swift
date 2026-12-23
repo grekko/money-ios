@@ -19,10 +19,10 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     private var pendingPath: String?
     private var preloader = TabPreloader()
 
-    /// `path`: the page of the widget tap that launched the app, so no other tab's page loads before it.
+    /// `path`: the page of the widget or push tap that launched the app, so no other tab's page loads before it.
     func attach(_ window: UIWindow, opening path: String?) {
         self.window = window
-        if let path { pendingPath = path }  // a tapped push may have set one already
+        if let path { pendingPath = path }
         startTabBar()
     }
 
@@ -131,6 +131,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
             return .acceptCustom(PageViewController(url: proposal.url, replacing: previous.visitableViewController))
         case let .showInTab(key):
             DispatchQueue.main.async { [weak tabBar] in
+                tabBar?.dismiss(animated: false)  // a link in a sheet; a tab without a page wouldn't (TabNavigationController)
                 tabBar?.navigators[key]?.route(proposal.url)  // the tab's own page replaces its stack (path configuration)
                 tabBar?.select(key)  // after the route, so the tab's first show finds its page, not its own first
             }

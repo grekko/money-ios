@@ -13,10 +13,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.window = window
         // Visible first: a page routed while the window is hidden never appears.
         window.makeKeyAndVisible()
-        // A widget tap that launched the app (DW-5, DW-10): its page is the first to load, the Widget access screen comes
-        // over the Tab Bar.
+        // A widget or push tap that launched the app (DW-5, DW-10, PR-3): its page is the first to load, the Widget access
+        // screen comes over the Tab Bar.
         let contexts = connectionOptions.urlContexts
-        AppRouter.shared.attach(window, opening: path(in: contexts))
+        let push = connectionOptions.notificationResponse
+        AppDelegate.launchPush = push?.notification.request.identifier
+        AppRouter.shared.attach(window, opening: path(in: contexts) ?? push?.path)
         openWidgetAccess(in: contexts)
     }
 
@@ -47,6 +49,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             #endif
             return webView
         }
+        Hotwire.config.defaultNavigationController = { MainActor.assumeIsolated { TabNavigationController() } }
         Hotwire.config.defaultViewController = { url in MainActor.assumeIsolated { PageViewController(url: url) } }
         Hotwire.registerRouteDecisionHandlers([LinkPolicyRouteHandler()])
         // The bundled copy first, then Money's own (docs/spec/README.md, "Contract with Money").
