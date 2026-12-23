@@ -8,6 +8,9 @@ let log = Logger(subsystem: "de.grekko.money-ios", category: "app")
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
+    /// The tapped push that launched the app: the scene opens its page, and iOS then reports the same tap to `didReceive`.
+    static var launchPush: String?
+
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         #if DEBUG
@@ -39,11 +42,20 @@ extension AppDelegate: @preconcurrency UNUserNotificationCenterDelegate {
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
-            let path = PushLink.path(userInfo: response.notification.request.content.userInfo)
-            log.info("Push tapped: \(path, privacy: .public)")
-            AppRouter.shared.open(path: path)
+        let launched = response.notification.request.identifier == Self.launchPush
+        Self.launchPush = nil
+        if let path = response.path {
+            log.info("Push tapped: \(path, privacy: .public)\(launched ? ", opened at launch" : "", privacy: .public)")
+            if !launched { AppRouter.shared.open(path: path) }
         }
         completionHandler()
+    }
+}
+
+extension UNNotificationResponse {
+    /// The page a tap on the push opens (PR-3); nil when it was dismissed.
+    var path: String? {
+        guard actionIdentifier == UNNotificationDefaultActionIdentifier else { return nil }
+        return PushLink.path(userInfo: notification.request.content.userInfo)
     }
 }
