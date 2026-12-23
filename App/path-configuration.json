@@ -6,7 +6,7 @@
       "properties": { "context": "default", "pull_to_refresh_enabled": true }
     },
     {
-      "patterns": ["^/$", "^/contracts$", "^/gaps$", "^/spending$", "^/accounts$"],
+      "patterns": ["^/transactions$", "^/$", "^/contracts$", "^/spending$", "^/accounts$"],
       "properties": { "presentation": "replace_root", "animated": false }
     },
     {

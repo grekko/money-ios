@@ -37,7 +37,7 @@ What Project "Money" builds for this app, handed over as a Handoff (the iOS repo
        "settings": {},
        "rules": [
          { "patterns": [".*"], "properties": { "context": "default", "pull_to_refresh_enabled": true } },
-         { "patterns": ["^/$", "^/contracts$", "^/gaps$", "^/spending$", "^/accounts$"], "properties": { "presentation": "replace_root", "animated": false } },
+         { "patterns": ["^/transactions$", "^/$", "^/contracts$", "^/spending$", "^/accounts$"], "properties": { "presentation": "replace_root", "animated": false } },
          { "patterns": ["/new(\\?|$)", "/edit(\\?|$)"], "properties": { "context": "modal", "pull_to_refresh_enabled": false } },
          { "patterns": ["^/session/new$", "^/session$"], "properties": { "context": "default", "presentation": "replace_root", "pull_to_refresh_enabled": false } }
        ]

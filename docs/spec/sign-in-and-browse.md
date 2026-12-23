@@ -1,11 +1,11 @@
 # Journey: Sign in and browse Money
 
-Persona: the Main Operator. Screens: the live pages of `money.grekko.de` (Due soon, Contracts, a Contract, Gaps, Spending, Accounts, an account, the Login page) inside Money iOS.
+Persona: the Main Operator. Screens: the live pages of `money.grekko.de` (Transactions, Due soon, Contracts, a Contract, Gaps under Contracts, Spending, Accounts, an account, the Login page) inside Money iOS.
 
 ## Behaviour
 
 - **Sign-in, once** (ADR 0005). The first launch opens `https://money.grekko.de/` in the selected tab; Money sends it to its Login, which then fills the screen as the Login screen, without the tab bar (email and password, on Money's own page in a plain web view). One sign-in serves every tab, sheet and native request: they share one cookie store. Money's session cookie is permanent, so the Login screen comes back only when the session ends (a sign-out, an expired cookie). A page that lands on Money's Login at any time brings it back; a tab never shows it. *Since 2026-12-16 `money.grekko.de` is no longer behind Cloudflare Access; the app has no Access login and no Access cookie handling.* The app never stores a password.
-- **Native tabs read from Money's top navigation** (ADR 0001): one tab per direct link of `nav.main` (today Due soon `/`, Contracts `/contracts`, Gaps `/gaps`, Spending `/spending`, Accounts `/accounts`), in Money's order, with Money's titles and the app's symbols, each with its own navigation stack. Money hides its nav in the app (the `Money-App native-nav/` token), so the tab bar is the only navigation. A new top page in Money becomes a tab with no new build; the last list is stored, so the bar is complete before the first page. No fixed tab of the app's own.
+- **Native tabs read from Money's top navigation** (ADR 0001): one tab per direct link of `nav.main` (today Transactions `/transactions`, Due soon `/`, Contracts `/contracts`, Spending `/spending`, Accounts `/accounts`), in Money's order, with Money's titles and the app's symbols, each with its own navigation stack. Money hides its nav in the app (the `Money-App native-nav/` token), so the tab bar is the only navigation. A new top page in Money becomes a tab with no new build; the last list is stored, so the bar is complete before the first page. No fixed tab of the app's own.
 - **Every link replaces** the tab's page (ADR 0003): nothing is pushed and there is no back button; the page has a "‹" link back. A link to another tab's page switches to that tab, and tapping the selected tab brings its own page back. Forms open as sheets. Pull to refresh reloads the page.
 - **Titles** come from each page's `<title>` (Money sets "Due soon", a provider's name, …).
 - **Look** follows the web: light or dark with the iPhone's setting; the native bars use the system colours.
@@ -15,7 +15,7 @@ Persona: the Main Operator. Screens: the live pages of `money.grekko.de` (Due so
 
 ## Acceptance criteria
 
-- **SB-1** Given a fresh install, when the Main Operator opens the app, then Money's Login shows as the Login screen with no tab bar; after it, Due soon, with the tab bar showing Due soon, Contracts, Gaps, Spending and Accounts.
+- **SB-1** Given a fresh install, when the Main Operator opens the app, then Money's Login shows as the Login screen with no tab bar; after it, Transactions (the first tab), with the tab bar showing Transactions, Due soon, Contracts, Spending and Accounts. A page that belongs to no tab, from a widget or a push, opens in Due soon (the tab `/`), else in the first tab.
 - **SB-2** Given the Main Operator is signed in, when they relaunch the app, then Due soon shows without any login.
 - **SB-3** Removed 2026-12-16 with Cloudflare Access.
 - **SB-4** Given any page in the app, then Money's web `<nav>` is not shown, and the selected tab is the one the page was opened in.

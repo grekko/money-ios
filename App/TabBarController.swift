@@ -141,8 +141,8 @@ extension MoneyTab {
     var symbol: String {
         switch path {
         case "/": "calendar.badge.exclamationmark"
+        case "/transactions": "list.bullet.rectangle"
         case "/contracts": "doc.text"
-        case "/gaps": "questionmark.folder"
         case "/spending": "chart.pie"
         case "/accounts": "building.columns"
         default: "square.grid.2x2"

@@ -42,7 +42,7 @@ struct NavigationTests {
 
 private let base = URL(string: "https://money.grekko.de")!
 private let tabs = MoneyTab.initial
-private let dueSoon = tabs[0], contracts = tabs[1], gaps = tabs[2], spending = tabs[3]
+private let transactions = tabs[0], dueSoon = tabs[1], contracts = tabs[2], spending = tabs[3]
 
 @Suite("Which tab a page is: its path, any query (SB-4, SB-10)")
 struct MoneyTabTests {
@@ -50,10 +50,11 @@ struct MoneyTabTests {
 
     /// A fresh install, before any page: Money's five, with its own titles, so its first page changes nothing.
     @Test func theInitialTabs() {
-        #expect(tabs.map(\.title) == ["Due soon", "Contracts", "Gaps", "Spending", "Accounts"])
+        #expect(tabs.map(\.title) == ["Transactions", "Due soon", "Contracts", "Spending", "Accounts"])
         #expect(tabs.map { $0.url(base: base).absoluteString }
-                == ["https://money.grekko.de/", "https://money.grekko.de/contracts", "https://money.grekko.de/gaps",
-                    "https://money.grekko.de/spending", "https://money.grekko.de/accounts"])
+                == ["https://money.grekko.de/transactions", "https://money.grekko.de/",
+                    "https://money.grekko.de/contracts", "https://money.grekko.de/spending",
+                    "https://money.grekko.de/accounts"])
     }
 
     /// A path read back from UserDefaults is unchecked: its address is Money's own, never another host.
@@ -67,11 +68,11 @@ struct MoneyTabTests {
         #expect(tab("https://money.grekko.de") == dueSoon)
         #expect(tab("https://money.grekko.de/contracts?sort=amount") == contracts)
         #expect(tab("https://money.grekko.de/contracts/") == contracts)
-        #expect(tab("https://money.grekko.de/gaps#broken") == gaps)
+        #expect(tab("https://money.grekko.de/transactions#top") == transactions)
         #expect(tab("https://money.grekko.de/spending") == spending)
     }
 
-    @Test(arguments: ["/contracts/12", "/costs/3/edit", "/session/new", "/gapsx", "/refresh_historical_location"])
+    @Test(arguments: ["/contracts/12", "/costs/3/edit", "/session/new", "/transactionsx", "/contracts/gaps", "/gaps", "/refresh_historical_location"])
     func otherPagesHaveNoTab(path: String) {
         #expect(tab("https://money.grekko.de\(path)") == nil)
     }
@@ -86,10 +87,14 @@ struct MoneyTabTests {
         #expect(tabs.home(of: "/") == dueSoon)
         #expect(tabs.home(of: "/contracts/12") == contracts)
         #expect(tabs.home(of: "/contracts?sort=amount") == contracts)
-        #expect(tabs.home(of: "/gaps/") == gaps)
-        #expect(tabs.home(of: "/gapsx") == dueSoon)
+        #expect(tabs.home(of: "/transactions/") == transactions)
+        #expect(tabs.home(of: "/contracts/gaps") == contracts)
+        #expect(tabs.home(of: "/transactionsx") == dueSoon)
+        #expect(tabs.home(of: "/gaps") == dueSoon)
         #expect(tabs.home(of: "/costs/3/edit") == dueSoon)
         #expect(tabs.home(of: "/session/new") == dueSoon)
+        // Without a tab `/`, the first tab.
+        #expect([transactions, contracts].home(of: "/costs/3/edit") == transactions)
     }
 
     @Test func theLoginIsNoSignedInPage() {
@@ -116,12 +121,12 @@ struct MoneyTabListTests {
     /// Only Money's own pages, each once: another host, a relative or broken href, a path that would resolve to
     /// another host, a blank title and a second link to the same page are dropped.
     @Test func dropsWhatIsNoTab() {
-        let message: [Any] = [link("Other", "https://example.com/"), link("Relative", "/gaps"), link("Broken", ""),
+        let message: [Any] = [link("Other", "https://example.com/"), link("Relative", "/transactions"), link("Broken", ""),
                               link("Double slash", "https://money.grekko.de//example.com"),
                               link("  ", "https://money.grekko.de/spending"), ["title": "No href"], "no object",
-                              link("Gaps", "https://money.grekko.de/gaps"),
-                              link("Gaps again", "https://money.grekko.de/gaps?x=1")]
-        #expect(list(message) == [MoneyTab(path: "/gaps", title: "Gaps")])
+                              link("Transactions", "https://money.grekko.de/transactions"),
+                              link("Transactions again", "https://money.grekko.de/transactions?x=1")]
+        #expect(list(message) == [MoneyTab(path: "/transactions", title: "Transactions")])
     }
 
     /// A page without `nav.main` (the Login, an older Money), or a broken message, says nothing about the tabs.
@@ -145,80 +150,82 @@ struct MoneyTabListTests {
 
 @Suite("Preloading the other tabs one at a time after sign-in (SB-12)")
 struct TabPreloaderTests {
+    let first = "/transactions"
+
     /// Before any signed-in page has rendered, nothing preloads (the first page may be the Login).
     @Test func waitsUntilASignedInPageHasRendered() {
         var preloader = TabPreloader()
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/"]) == nil)
-        preloader.visitFailed(in: "/")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/"]) == nil)
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first]) == nil)
+        preloader.visitFailed(in: first)
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first]) == nil)
     }
 
     @Test func preloadsTheOtherTabsOneAtATime() {
         var preloader = TabPreloader()
+        preloader.pageRendered(in: first)
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first]) == "/")
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first, "/"]) == nil)
+        // Another tab rendering (Transactions pulled to refresh) does not clear "/".
+        preloader.pageRendered(in: first)
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first, "/"]) == nil)
         preloader.pageRendered(in: "/")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/"]) == "/contracts")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/", "/contracts"]) == nil)
-        // Another tab rendering (Due soon pulled to refresh) does not clear /contracts.
-        preloader.pageRendered(in: "/")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/", "/contracts"]) == nil)
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first, "/"]) == "/contracts")
         preloader.pageRendered(in: "/contracts")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/", "/contracts"]) == "/gaps")
-        preloader.pageRendered(in: "/gaps")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/", "/contracts", "/gaps"]) == "/spending")
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first, "/", "/contracts"]) == "/spending")
         preloader.pageRendered(in: "/spending")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: Set(tabs.map(\.path))) == nil)
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: Set(tabs.map(\.path))) == nil)
     }
 
     /// A tab that already has a page (selected, opened by a widget tap, or tapped early) keeps it and is skipped.
     @Test func skipsTabsThatAlreadyHaveAPage() {
         var preloader = TabPreloader()
-        preloader.pageRendered(in: "/gaps")
-        #expect(preloader.next(tabs: tabs, selected: "/gaps", loaded: ["/gaps"]) == "/")
-        preloader.pageRendered(in: "/")
-        #expect(preloader.next(tabs: tabs, selected: "/gaps", loaded: ["/", "/contracts", "/gaps"]) == "/spending")
+        preloader.pageRendered(in: "/contracts")
+        #expect(preloader.next(tabs: tabs, selected: "/contracts", loaded: ["/contracts"]) == first)
+        preloader.pageRendered(in: first)
+        #expect(preloader.next(tabs: tabs, selected: "/contracts", loaded: [first, "/", "/contracts"]) == "/spending")
     }
 
     /// Only the selected tab's page lets preloading go on: a page rendering behind a tab still loading starts nothing.
     @Test func waitsForTheSelectedTabToRender() {
         var preloader = TabPreloader()
-        preloader.pageRendered(in: "/")
-        #expect(preloader.next(tabs: tabs, selected: "/contracts", loaded: ["/", "/contracts"]) == nil)
+        preloader.pageRendered(in: first)
+        #expect(preloader.next(tabs: tabs, selected: "/contracts", loaded: [first, "/contracts"]) == nil)
         preloader.pageRendered(in: "/contracts")
-        #expect(preloader.next(tabs: tabs, selected: "/contracts", loaded: ["/", "/contracts"]) == "/gaps")
+        #expect(preloader.next(tabs: tabs, selected: "/contracts", loaded: [first, "/contracts"]) == "/")
     }
 
     /// A failed preload doesn't stall the rest or retry the failed tab in a loop.
     @Test func aFailedPreloadGoesOnToTheNext() {
         var preloader = TabPreloader()
-        preloader.pageRendered(in: "/")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/"]) == "/contracts")
-        preloader.visitFailed(in: "/contracts")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/"]) == "/gaps")
+        preloader.pageRendered(in: first)
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first]) == "/")
+        preloader.visitFailed(in: "/")
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first]) == "/contracts")
     }
 
     /// A failed selected tab isn't loading any more, but a retry holds the preloads back until it renders or fails.
     @Test func aRetryHoldsThePreloadsBack() {
         var preloader = TabPreloader()
         preloader.pageRendered(in: "/contracts")
-        preloader.visitFailed(in: "/")
-        preloader.visitStarted(in: "/")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/", "/contracts"]) == nil)
-        preloader.visitFailed(in: "/")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/", "/contracts"]) == "/gaps")
+        preloader.visitFailed(in: first)
+        preloader.visitStarted(in: first)
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first, "/contracts"]) == nil)
+        preloader.visitFailed(in: first)
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first, "/contracts"]) == "/")
     }
 
     /// A new list after a page: a new tab preloads, a renamed one isn't loaded again, a dropped in-flight one unblocks.
     @Test func handlesListChanges() {
         var preloader = TabPreloader()
-        preloader.pageRendered(in: "/")
-        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/"]) == "/contracts")
-        let withoutContracts = [dueSoon, gaps]
-        #expect(preloader.next(tabs: withoutContracts, selected: "/", loaded: ["/"]) == "/gaps")
-        preloader.pageRendered(in: "/gaps")
-        let renamed = [dueSoon, MoneyTab(path: "/gaps", title: "Missing")]
-        #expect(preloader.next(tabs: renamed, selected: "/", loaded: ["/", "/gaps"]) == nil)
-        let added = [dueSoon, gaps, MoneyTab(path: "/budget", title: "Budget")]
-        #expect(preloader.next(tabs: added, selected: "/", loaded: ["/", "/gaps"]) == "/budget")
+        preloader.pageRendered(in: first)
+        #expect(preloader.next(tabs: tabs, selected: first, loaded: [first]) == "/")
+        let withoutDueSoon = [transactions, contracts]
+        #expect(preloader.next(tabs: withoutDueSoon, selected: first, loaded: [first]) == "/contracts")
+        preloader.pageRendered(in: "/contracts")
+        let renamed = [transactions, MoneyTab(path: "/contracts", title: "Missing")]
+        #expect(preloader.next(tabs: renamed, selected: first, loaded: [first, "/contracts"]) == nil)
+        let added = [transactions, contracts, MoneyTab(path: "/budget", title: "Budget")]
+        #expect(preloader.next(tabs: added, selected: first, loaded: [first, "/contracts"]) == "/budget")
     }
 }
 
@@ -232,7 +239,7 @@ struct ProposalRouteTests {
 
     @Test func anotherTabsPageSwitchesThere() {
         #expect(route("/contracts", from: "/spending") == .showInTab("/contracts"))
-        #expect(route("/", from: "/gaps") == .showInTab("/"))
+        #expect(route("/", from: "/transactions") == .showInTab("/"))
     }
 
     /// SB-14: tapping the selected tab brings its page back only when the tab shows another page.
