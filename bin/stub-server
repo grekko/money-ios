@@ -34,7 +34,7 @@
 PAGE_DELAY (seconds, default 0) slows every page. Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides).
 Standard library only.
 """
-import glob, html, json, os, secrets, sys, threading, time, urllib.error, urllib.request
+import glob, html, json, os, secrets, socket, sys, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
@@ -168,7 +168,9 @@ class Handler(BaseHTTPRequestHandler):
             back, return_to[0] = return_to[0], "/"
             return self.redirect(back if back.startswith("/") and not back.startswith("//") else "/",
                                  [("Set-Cookie", f"session_id={sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=630720000")])
-        if url.path in ("/costs", "/costs/1", "/costs/1/amount_change") and self.signed_in():
+        if url.path in ("/costs", "/costs/1", "/costs/1/amount_change"):
+            if not self.signed_in():
+                return
             # Money's save in the app: refresh the page behind the form (turbo-rails' refresh_or_redirect_to).
             return self.redirect("/refresh_historical_location" if "Hotwire Native" in self.ua else "/spending")
         self.send(404, NOT_FOUND)
@@ -330,6 +332,16 @@ def self_test():
         except urllib.error.HTTPError as e:
             return e.code
 
+    def answers(path):
+        """How many HTTP answers a POST without the cookie gets on its connection."""
+        with socket.create_connection(("localhost", PORT), timeout=2) as c:
+            c.sendall(f"POST {path} HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode())
+            data = b""
+            while chunk := c.recv(4096):
+                data += chunk
+        return data.count(b"HTTP/1.")
+
+    checks.append(("saving a cost signed out sends one answer", answers("/costs/1") == 1))
     device = json.dumps({"apns_token": "aa01", "environment": "sandbox"}).encode()
     checks.append(("devices: redirect to the Login without the cookie", post("/native/devices", device) == 303))
     checks.append(("devices: 204 with the Login's cookie", post("/native/devices", device, both) == 204))
