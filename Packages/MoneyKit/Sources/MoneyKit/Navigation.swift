@@ -33,8 +33,9 @@ public struct MoneyTab: Hashable, Codable, Sendable {
     }
 
     /// The tabs before any page has been read: Money's five.
-    public static let initial = [MoneyTab(path: "/", title: "Due soon"), MoneyTab(path: "/contracts", title: "Contracts"),
-                                 MoneyTab(path: "/gaps", title: "Gaps"), MoneyTab(path: "/spending", title: "Spending"),
+    public static let initial = [MoneyTab(path: "/transactions", title: "Transactions"),
+                                 MoneyTab(path: "/", title: "Due soon"), MoneyTab(path: "/contracts", title: "Contracts"),
+                                 MoneyTab(path: "/spending", title: "Spending"),
                                  MoneyTab(path: "/accounts", title: "Accounts")]
 
     /// Money's Login (and its failed submit) proves no sign-in; every other page that renders does.
@@ -97,11 +98,12 @@ extension [MoneyTab] {
     }
 
     /// The tab a page from outside the app (a widget tap, DW-10) opens in: its own, else the tab it lies below
-    /// (`/contracts/12` in Contracts), else the first.
+    /// (`/contracts/12` in Contracts), else Due soon (the tab `/`), else the first.
     public func home(of path: String) -> MoneyTab {
         let bare = MoneyTab.path(of: URL(string: path) ?? URL(string: "/")!)
         return first { $0.path == bare }
             ?? first { $0.path != "/" && bare.hasPrefix($0.path + "/") }
+            ?? first { $0.path == "/" }
             ?? self[0]
     }
 }

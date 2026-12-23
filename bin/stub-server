@@ -5,9 +5,9 @@
     bin/stub-server --self-test     # starts it on a free port and checks the contract's answers
     xcrun simctl spawn <udid> defaults write de.grekko.money-ios baseURL http://localhost:<port>
 
-- http://localhost:<port> plays Money with Turbo Drive and made-up data: Due soon `/` (cards linking to their
-  Contract), Contracts `/contracts` (20 rows,
-  sort links `?sort=amount`; at its end `?q=short` with one row and `?fail=1`, which answers 500), a Contract `/contracts/<id>`, Gaps `/gaps`, a
+- http://localhost:<port> plays Money with Turbo Drive and made-up data: Transactions `/transactions` (the app's first
+  tab), Due soon `/` (cards linking to their Contract), Contracts `/contracts` (20 rows,
+  sort links `?sort=amount`; at its end `?q=short` with one row and `?fail=1`, which answers 500), a Contract `/contracts/<id>`, Gaps `/contracts/gaps` (`/gaps` redirects there; a "Gaps" link at the top of Contracts), a
   "Broken" link on Gaps to `/kaputt`, which answers 500 on every other request (SB-6's "Try again" heals it), and
   Spending `/spending` (month links `?month=<n>`, a Contract, a link to Contracts and one to a row of it `/contracts#c12`, "Add cost"
   `/costs/new`, and the cost "Musterstream" `/costs/1/edit` with its amount-change form, also linked from Contract 12;
@@ -53,7 +53,8 @@ return_to, fail_session = ["/"], [0]
 # Money's public/404.html and 500.html: plain pages, with none of the layout's `data-turbo-track` elements.
 NOT_FOUND = b"<h1>The page you were looking for doesn't exist.</h1>"
 SERVER_ERROR = b"<h1>We're sorry, but something went wrong.</h1>"
-NAV = [("Due soon", "/"), ("Contracts", "/contracts"), ("Gaps", "/gaps"), ("Spending", "/spending"), ("Accounts", "/accounts")]
+NAV = [("Transactions", "/transactions"), ("Due soon", "/"), ("Contracts", "/contracts"), ("Spending", "/spending"),
+       ("Accounts", "/accounts")]
 nav_links = list(NAV)
 # Made-up contracts: id, provider, kind, covers, per month, next deadline (days from today, what).
 CONTRACTS = [
@@ -204,6 +205,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, page("Sign in", form, self.ua, alert, nav=False))
         if not self.signed_in():
             return
+        if url.path == "/transactions":
+            return self.send(200, page("Transactions", '<h1>Transactions</h1><p>Muster Rewe -12,34 €</p>', self.ua))
+        if url.path == "/gaps":
+            return self.redirect("/contracts/gaps")
         if url.path == "/":
             cards = "".join(f'<a class="card" href="/contracts/{i}"><strong>{html.escape(p)}</strong> <span>{days_left(d)}</span>'
                             f'<div>{todo}</div><div>{html.escape(covers)}</div></a>' for i, p, _, covers, _, d, todo in CONTRACTS)
@@ -219,7 +224,9 @@ class Handler(BaseHTTPRequestHandler):
             sort = '<p>Sort: <a href="/contracts">next deadline</a> · <a href="/contracts?sort=amount">amount</a></p>'
             # At the end of the list, so the short result and the failure start from a scrolled page.
             filters = '<p><a href="/contracts?q=short">Only one</a> · <a href="/contracts?fail=1">Failing filter</a></p>'
-            return self.send(200, page("Contracts", f"<h1>Contracts</h1>{sort}{cards}{filters}", self.ua))
+            return self.send(200, page("Contracts", f'<h1>Contracts</h1><p><a href="/contracts/gaps">Gaps</a></p>{sort}{cards}{filters}', self.ua))
+        if url.path == "/contracts/gaps":
+            return self.send(200, page("Gaps", '<p><a href="/contracts">‹ Contracts</a></p><h1>Gaps</h1><p>Unconfirmed: none.</p><p><a href="/kaputt">Broken</a></p>', self.ua))
         if url.path.startswith("/contracts/"):
             found = [c for c in CONTRACTS_LIST if str(c[0]) == url.path.rsplit("/", 1)[1]]
             if not found:
@@ -229,8 +236,6 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, page(p, f'<p><a href="/contracts">‹ Contracts</a></p>{cost}'
                                           f"<h1>{html.escape(p)}</h1><p>{kind} · {html.escape(covers)} · {amount}/month</p>"
                                           f"<p>{todo}: {days_left(d)}</p>", self.ua))
-        if url.path == "/gaps":
-            return self.send(200, page("Gaps", '<h1>Gaps</h1><p>Unconfirmed: none.</p><p><a href="/kaputt">Broken</a></p>', self.ua))
         if url.path == "/spending":
             month = int((query.get("month") or ["12"])[0])  # a month switch (Money: `?month=2026-11`) stays on /spending
             months = (f'<p class="months"><a href="/spending?month={month - 1}">‹ Previous month</a> <strong>Month {month}</strong> '
@@ -305,6 +310,9 @@ def self_test():
     s, _, body = get("/spending", {**both, "User-Agent": "Money iOS; app-version: 1.1; Money-App native-nav/1; Hotwire Native iOS"})
     checks.append(("the app with the token gets nav.main, hidden", s == 200 and b'<body class="native-nav"><nav class="main">' in body
                    and b'<a href="/spending">Spending</a>' in body))
+    s, h, _ = get("/gaps", both)
+    checks.append(("/gaps redirects to /contracts/gaps", s == 302 and h["Location"] == "/contracts/gaps"))
+    checks.append(("/contracts/gaps answers 200", get("/contracts/gaps", both)[0] == 200))
     s, _, body = get("/accounts/1", both)
     checks.append(("an account page links back to Accounts", s == 200 and "‹ Accounts".encode() in body))
     s, _, body = get("/session/new")
