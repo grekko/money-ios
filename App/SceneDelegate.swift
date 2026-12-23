@@ -47,6 +47,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             #endif
             return webView
         }
+        Hotwire.config.defaultNavigationController = { MainActor.assumeIsolated { TabNavigationController() } }
         Hotwire.config.defaultViewController = { url in MainActor.assumeIsolated { PageViewController(url: url) } }
         Hotwire.registerRouteDecisionHandlers([LinkPolicyRouteHandler()])
         // The bundled copy first, then Money's own (docs/spec/README.md, "Contract with Money").

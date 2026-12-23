@@ -131,6 +131,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
             return .acceptCustom(PageViewController(url: proposal.url, replacing: previous.visitableViewController))
         case let .showInTab(key):
             DispatchQueue.main.async { [weak tabBar] in
+                tabBar?.dismiss(animated: false)  // a link in a sheet; a tab without a page wouldn't (TabNavigationController)
                 tabBar?.navigators[key]?.route(proposal.url)  // the tab's own page replaces its stack (path configuration)
                 tabBar?.select(key)  // after the route, so the tab's first show finds its page, not its own first
             }
