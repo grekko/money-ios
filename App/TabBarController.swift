@@ -123,18 +123,26 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         start(currentKey)
     }
 
-    /// A widget tap (DW-10): its tab, then the page in place of the tab's unless it is the tab's own.
+    /// A widget tap, link or reminder (DW-10, PR-3): its tab, then the page in place of the tab's. The tab's own page
+    /// replaces another one the tab shows (a Contract that was opened there; a failed page) like a tap on the
+    /// selected tab (`retapReplaces`, SB-14), with the requested query; on its own page, also with another query, it stays.
     /// Whether a page is to render: not when the tab already shows its own page, which only pops to it.
     @discardableResult
     func show(path: String) -> Bool {
         let home = moneyTabs.home(of: path)
         select(home.path)
         let navigator = navigators[home.path]!
-        guard moneyTabs.tab(for: AppConfig.url(path: path), base: AppConfig.base) == home else {
-            navigator.route(AppConfig.url(path: path), options: VisitOptions(action: .replace))
+        let url = AppConfig.url(path: path)
+        let hadPage = loadedKeys.contains(home.path)
+        let top = navigator.rootViewController.topViewController
+        guard moneyTabs.tab(for: url, base: AppConfig.base) == home,
+              !(hadPage && moneyTabs.retapReplaces(home.path, top: (top as? Visitable)?.currentVisitableURL,
+                                                   failed: top.map(ConnectionErrorView.shows(on:)) ?? false,
+                                                   base: AppConfig.base))
+        else {
+            navigator.route(url, options: VisitOptions(action: .replace))
             return true
         }
-        let hadPage = loadedKeys.contains(home.path)
         start(home.path)
         navigator.clearAll(animated: false)
         return !hadPage

@@ -250,6 +250,13 @@ struct ProposalRouteTests {
                                     base: base) == expected)
     }
 
+    /// DW-10, PR-3: a widget or reminder tap to Due soon (`/`) while that tab shows a Contract brings its page back.
+    @Test(arguments: [("/contracts/12", true), ("/contracts", true), ("/", false), ("/?month=2026-12", false)])
+    func theDueSoonTabThatLeftItsPage(top: String, expected: Bool) {
+        #expect(tabs.retapReplaces("/", top: URL(string: "https://money.grekko.de\(top)"), failed: false,
+                                    base: base) == expected)
+    }
+
     @Test func aTabWithoutAPageIsLeftAlone() {
         #expect(!tabs.retapReplaces("/contracts", top: nil, failed: false, base: base))
     }
