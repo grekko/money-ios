@@ -243,17 +243,13 @@ struct ProposalRouteTests {
     }
 
     /// SB-14: tapping the selected tab brings its page back only when the tab shows another page.
-    @Test(arguments: [("/contracts/12", true), ("/spending", true), ("/contracts", false),
-                      ("/contracts?sort=amount", false)])
-    func aTabThatLeftItsPage(top: String, expected: Bool) {
-        #expect(tabs.retapReplaces("/contracts", top: URL(string: "https://money.grekko.de\(top)"), failed: false,
-                                    base: base) == expected)
-    }
-
-    /// DW-10, PR-3: a widget or reminder tap to Due soon (`/`) while that tab shows a Contract brings its page back.
-    @Test(arguments: [("/contracts/12", true), ("/contracts", true), ("/", false), ("/?month=2026-12", false)])
-    func theDueSoonTabThatLeftItsPage(top: String, expected: Bool) {
-        #expect(tabs.retapReplaces("/", top: URL(string: "https://money.grekko.de\(top)"), failed: false,
+    /// The same for a widget or reminder tap (DW-10, PR-3), also on Due soon (`/`).
+    @Test(arguments: [("/contracts", "/contracts/12", true), ("/contracts", "/spending", true),
+                      ("/contracts", "/contracts", false), ("/contracts", "/contracts?sort=amount", false),
+                      ("/", "/contracts/12", true), ("/", "/contracts", true), ("/", "/", false),
+                      ("/", "/?month=2026-12", false)])
+    func aTabThatLeftItsPage(tab: String, top: String, expected: Bool) {
+        #expect(tabs.retapReplaces(tab, top: URL(string: "https://money.grekko.de\(top)"), failed: false,
                                     base: base) == expected)
     }
 

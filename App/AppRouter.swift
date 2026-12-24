@@ -38,9 +38,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// A push's or widget tap's page, in the tab it belongs to.
     func open(path: String) {
         pendingPath = path
-        closeSheet { [weak self] tabBar in
-            if !tabBar.show(path: path) { self?.pendingPath = nil }  // nothing will render to use it up
-        }
+        closeSheet { $0.show(path: path) }  // the page that renders uses `pendingPath` up (`rendered`)
     }
 
     /// Closes a sheet over the Tab Bar, then does `then`. A route waits for it to be gone: while it closes, Hotwire
