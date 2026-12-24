@@ -10,7 +10,7 @@
   sort links `?sort=amount`; at its end `?q=short` with one row and `?fail=1`, which answers 500), a Contract `/contracts/<id>`, Gaps `/contracts/gaps` (`/gaps` redirects there; a "Gaps" link at the top of Contracts), a
   "Broken" link on Gaps to `/kaputt`, which answers 500 on every other request (SB-6's "Try again" heals it), and
   Spending `/spending` (month links `?month=<n>`, a Contract, a link to Contracts and one to a row of it `/contracts#c12`, "Add cost"
-  `/costs/new`, and the cost "Musterstream" `/costs/1/edit` with its amount-change form, also linked from Contract 12;
+  `/costs/new` (a sheet with a link to Contracts), and the cost "Musterstream" `/costs/1/edit` with its amount-change form, also linked from Contract 12;
   every save answers like Money's `refresh_or_redirect_to`: `/refresh_historical_location` in the app, else
   `/spending`), and Accounts `/accounts` with two accounts `/accounts/<id>`. As Money ADR 0006: every link and form
   replaces, a Contract has "‹ Contracts" and an account "‹ Accounts".
@@ -263,7 +263,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, page("Musterstream", form, self.ua))
         if url.path == "/costs/new":
             form = ('<h1>New cost</h1><form method="post" action="/costs"><input name="name" placeholder="Name">'
-                    '<input type="submit" value="Save"></form>')
+                    '<input type="submit" value="Save"></form><p>Every contract: <a href="/contracts">Contracts</a></p>')
             return self.send(200, page("New cost", form, self.ua))
         if url.path == "/refresh_historical_location":
             return self.send(200, page("", "", self.ua))
