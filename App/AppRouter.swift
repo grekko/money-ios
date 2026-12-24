@@ -35,10 +35,21 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         }
     }
 
-    /// A widget tap's page, in the tab it belongs to.
+    /// A push's or widget tap's page, in the tab it belongs to.
     func open(path: String) {
         pendingPath = path
-        if tabBar?.show(path: path) == false { pendingPath = nil }  // nothing will render to use it up
+        closeSheet { [weak self] tabBar in
+            if !tabBar.show(path: path) { self?.pendingPath = nil }  // nothing will render to use it up
+        }
+    }
+
+    /// Closes a sheet over the Tab Bar, then does `then`. Only once it has gone: while it closes, Hotwire takes a route
+    /// for one out of a modal, so it pushes the page over the tab's old one, and that one, appearing, loads itself again
+    /// and cancels the new page's visit.
+    private func closeSheet(then: @escaping (TabBarController) -> Void) {
+        guard let tabBar else { return }
+        guard tabBar.presentedViewController != nil else { return then(tabBar) }
+        tabBar.dismiss(animated: false) { then(tabBar) }
     }
 
     /// A new Tab Bar with a new preload, at launch and after each sign-in: only the selected tab starts (SB-12), at the
@@ -130,14 +141,15 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
                                         previous: previous?.currentVisitableURL), let previous else { return .accept }
             return .acceptCustom(PageViewController(url: proposal.url, replacing: previous.visitableViewController))
         case let .showInTab(key):
-            DispatchQueue.main.async { [weak tabBar] in
-                tabBar?.dismiss(animated: false)  // a link in a sheet; a tab without a page wouldn't (TabNavigationController)
-                tabBar?.navigators[key]?.route(proposal.url)  // the tab's own page replaces its stack (path configuration)
-                tabBar?.select(key)  // after the route, so the tab's first show finds its page, not its own first
+            DispatchQueue.main.async { [weak self] in
+                self?.closeSheet { tabBar in  // a link in a sheet
+                    tabBar.navigators[key]?.route(proposal.url)  // the tab's own page replaces its stack (path configuration)
+                    tabBar.select(key)  // after the route, so the tab's first show finds its page, not its own first
+                }
             }
             return .reject
         case let .selectTab(key):
-            DispatchQueue.main.async { [weak tabBar] in tabBar?.select(key) }
+            DispatchQueue.main.async { [weak self] in self?.closeSheet { $0.select(key) } }
             return .reject
         }
     }
