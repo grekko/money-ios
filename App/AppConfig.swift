@@ -2,7 +2,7 @@ import Foundation
 import MoneyKit
 
 /// Where the app points. Release builds always use money.grekko.de; Debug builds can be pointed at the local stub
-/// (`bin/stub-server`) with `xcrun simctl spawn <udid> defaults write de.grekko.money-ios baseURL http://localhost:<port>`.
+/// (`bin/stub-server`) with `xcrun simctl spawn <udid> defaults write de.grekko.money-ios baseURL http://127.0.0.1:<port>`.
 enum AppConfig {
     static let base: URL = debugBase ?? URL(string: "https://money.grekko.de")!
 
