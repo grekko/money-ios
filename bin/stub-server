@@ -277,7 +277,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(port):
     global PORT
-    server = ThreadingHTTPServer(("", port), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     PORT = server.server_address[1]
     return server
 
