@@ -38,14 +38,13 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// A push's or widget tap's page, in the tab it belongs to.
     func open(path: String) {
         pendingPath = path
-        closeSheet { [weak self] tabBar in
-            if !tabBar.show(path: path) { self?.pendingPath = nil }  // nothing will render to use it up
-        }
+        closeSheet { $0.show(path: path) }  // the page that renders uses `pendingPath` up (`rendered`)
     }
 
-    /// Closes a sheet over the Tab Bar, then does `then`. Only once it has gone: while it closes, Hotwire takes a route
-    /// for one out of a modal, so it pushes the page over the tab's old one, and that one, appearing, loads itself again
-    /// and cancels the new page's visit.
+    /// Closes a sheet over the Tab Bar, then does `then`. A route waits for it to be gone: while it closes, Hotwire
+    /// takes a route for one out of a modal, so it pushes the page over the tab's old one, and that one, appearing,
+    /// loads itself again and cancels the new page's visit (`open(path:)`; `.showInTab` for a tab that isn't a
+    /// `replace_root`). `.selectTab` routes nothing: without this the sheet would stay open over the selected tab.
     private func closeSheet(then: @escaping (TabBarController) -> Void) {
         guard let tabBar else { return }
         guard tabBar.presentedViewController != nil else { return then(tabBar) }

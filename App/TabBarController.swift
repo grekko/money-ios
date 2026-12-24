@@ -100,13 +100,18 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     /// way back that keeps the tab. A replace visit, so nothing is pushed; the roots' `replace_root` rule still wins.
     func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
         if tab == selectedTab, let moneyTab = moneyTabs.first(where: { $0.path == tab.identifier }),
-           let navigator = navigators[moneyTab.path],
-           let top = navigator.rootViewController.topViewController,
-           moneyTabs.retapReplaces(moneyTab.path, top: (top as? Visitable)?.currentVisitableURL,
-                                   failed: ConnectionErrorView.shows(on: top), base: AppConfig.base) {
+           let navigator = navigators[moneyTab.path], leftItsPage(moneyTab, on: navigator) {
             navigator.route(moneyTab.url(base: AppConfig.base), options: VisitOptions(action: .replace))
         }
         return true
+    }
+
+    /// Whether `tab`'s stack shows another page than its own, or one that failed to load (`retapReplaces`, SB-14).
+    /// A tab without a page has none on top: false.
+    private func leftItsPage(_ tab: MoneyTab, on navigator: Navigator) -> Bool {
+        let top = navigator.rootViewController.topViewController
+        return moneyTabs.retapReplaces(tab.path, top: (top as? Visitable)?.currentVisitableURL,
+                                       failed: top.map(ConnectionErrorView.shows(on:)) ?? false, base: AppConfig.base)
     }
 
     func tabBarController(_ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?) {
@@ -123,21 +128,21 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         start(currentKey)
     }
 
-    /// A widget tap (DW-10): its tab, then the page in place of the tab's unless it is the tab's own.
-    /// Whether a page is to render: not when the tab already shows its own page, which only pops to it.
-    @discardableResult
-    func show(path: String) -> Bool {
+    /// A widget tap, link or reminder (DW-10, PR-3): its tab, then the page in place of the tab's. The tab's own page
+    /// replaces another one the tab shows (a Contract that was opened there; a failed page) like a tap on the
+    /// selected tab (`leftItsPage`, SB-14), with the requested query. On its own page, also with another query, the
+    /// tab stays, and `clearAll` pops to it and reloads it (one request), which meets the Login if the session ended.
+    func show(path: String) {
         let home = moneyTabs.home(of: path)
         select(home.path)
         let navigator = navigators[home.path]!
-        guard moneyTabs.tab(for: AppConfig.url(path: path), base: AppConfig.base) == home else {
-            navigator.route(AppConfig.url(path: path), options: VisitOptions(action: .replace))
-            return true
+        let url = AppConfig.url(path: path)
+        guard moneyTabs.tab(for: url, base: AppConfig.base) == home, !leftItsPage(home, on: navigator) else {
+            navigator.route(url, options: VisitOptions(action: .replace))
+            return
         }
-        let hadPage = loadedKeys.contains(home.path)
         start(home.path)
         navigator.clearAll(animated: false)
-        return !hadPage
     }
 }
 
