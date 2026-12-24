@@ -277,7 +277,13 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(port):
     global PORT
-    server = ThreadingHTTPServer(("", port), Handler)
+    if port:  # macOS lets 127.0.0.1 bind beside a program on :: or ::1, which localhost reaches first
+        try:
+            socket.create_connection(("localhost", port), timeout=1).close()
+            sys.exit(f"port {port} is taken")
+        except OSError:
+            pass
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     PORT = server.server_address[1]
     return server
 
@@ -285,6 +291,44 @@ def serve(port):
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None
+
+
+def ipv6_here():
+    try:
+        with socket.socket(socket.AF_INET6) as s:
+            s.bind(("::1", 0))
+        return True
+    except OSError:
+        return False
+
+
+def taken_port_checks(checks):
+    # A port held on each address in turn must be refused; PORT is restored after each case.
+    global PORT
+    held_port = PORT
+    for addr in ("127.0.0.1", "0.0.0.0", "::", "::1"):
+        name = f"a port held on {addr} is refused"
+        family = socket.AF_INET6 if ":" in addr else socket.AF_INET
+        if family == socket.AF_INET6 and not ipv6_here():
+            print(f"skip  {name} (no IPv6 on this machine)", flush=True)
+            continue
+        holder = socket.socket(family)
+        try:
+            if family == socket.AF_INET6:
+                holder.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)  # "::" also takes IPv4
+            holder.bind((addr, 0))
+            holder.listen()
+            port = holder.getsockname()[1]
+            refused = False
+            try:
+                started = serve(port)
+                started.server_close()  # it started: not refused
+            except (SystemExit, OSError):
+                refused = True
+            checks.append((name, refused))
+        finally:
+            holder.close()
+            PORT = held_port
 
 
 def self_test():
@@ -358,6 +402,7 @@ def self_test():
     checks.append(("a failing sign-in answers its status once", sign_in() == (502, None) and sign_in()[0] == 303))
     s, _, body = get("/costs", both)
     checks.append(("an error page is plain (no Turbo-tracked elements)", s == 404 and b"data-turbo-track" not in body))
+    taken_port_checks(checks)
     server.shutdown()
     failed = [name for name, ok in checks if not ok]
     for name, ok in checks:
