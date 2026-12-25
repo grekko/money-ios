@@ -22,6 +22,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         openWidgetAccess(in: contexts)
     }
 
+    /// Also when the notification question closes after a late "Allow": no page loads then (PR-1).
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        Registrar.shared.appBecameActive()
+    }
+
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
         openWidgetAccess(in: contexts)
         if let path = path(in: contexts) { AppRouter.shared.open(path: path) }

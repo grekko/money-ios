@@ -3,6 +3,7 @@
 
     bin/stub-server [port]          # no port (or 0): a free one, printed on the first line
     bin/stub-server --self-test     # starts it on a free port and checks the contract's answers
+    bin/stub-server --help          # this text
     xcrun simctl spawn <udid> defaults write de.grekko.money-ios baseURL http://127.0.0.1:<port>
 
 - http://127.0.0.1:<port> plays Money with Turbo Drive and made-up data: Transactions `/transactions` (the app's first
@@ -29,24 +30,21 @@
   (default docs/spec/payloads/widget.json).
 - POST /native/devices plays the push registration: a JSON body `{apns_token, environment}` with the Login's cookie
   answers 204 and prints `device <environment> <apns_token>`; without the cookie a redirect to the Login (PR-2).
-- GET /__logout drops the Login cookie the stub gave out.
+- GET /__logout drops the Login cookies the stub gave out; without it they outlive a restart (tmp/stub-tokens).
 
 PAGE_DELAY (seconds, default 0) slows every page. Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides).
-Standard library only.
+Standard library only; bin/stub_base.py, the part every App's stub shares, is a copy from the ios-app-pipeline blueprint.
 """
-import glob, html, json, os, secrets, socket, sys, threading, time, urllib.error, urllib.request
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, quote, urlparse
+import html, json, os, secrets, socket, sys, threading, time, urllib.error, urllib.request
+from urllib.parse import parse_qs, urlparse
+sys.dont_write_bytecode = True  # before the import: no bin/__pycache__
+import stub_base
+from stub_base import ROOT, TURBO, sessions
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PASSWORD = os.environ.get("STUB_PASSWORD", "stub")
 WIDGET_PAYLOAD = os.environ.get("STUB_WIDGET_PAYLOAD", os.path.join(ROOT, "docs/spec/payloads/widget.json"))
-TURBO = os.environ.get("TURBO_JS") or next(iter(
-    sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js"), reverse=True)
-    + sorted(glob.glob(os.path.expanduser(
-        "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")), reverse=True)), None)
 PORT = 0
-sessions, kaputt = set(), [0]
+kaputt = [0]
 # As Money (Authentication concern): the page a visit without a session asked for stays on the server, and the
 # sign-in redirects there. `fail_session`: the status the next POST /session answers instead (GET /__fail_session).
 return_to, fail_session = ["/"], [0]
@@ -112,28 +110,7 @@ body.native-nav nav.main {{ display: none }}
 <body{body_class}>{nav}<main>{flash}{body}</main></body></html>""".encode()
 
 
-class Handler(BaseHTTPRequestHandler):
-    def log_message(self, fmt, *args):
-        sys.stdout.write(f"{time.strftime('%H:%M:%S')} {self.headers.get('Host')} {fmt % args}\n")
-        sys.stdout.flush()
-
-    def send(self, status, body=b"", type="text/html; charset=utf-8", headers=()):
-        self.send_response(status)
-        for k, v in headers:
-            self.send_header(k, v)
-        if body:
-            self.send_header("Content-Type", type)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def redirect(self, location, headers=()):
-        self.send(303 if self.command == "POST" else 302, headers=[("Location", location), *headers])
-
-    @property
-    def cookies(self):
-        return dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
-
+class Handler(stub_base.Handler):
     @property
     def ua(self):
         return self.headers.get("User-Agent", "")
@@ -142,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
         """True with Money's Login; else the redirect to /session/new was sent."""
         if self.cookies.get("session_id") in sessions:
             return True
-        return_to[0] = self.path
+        return_to[0] = self.path if self.command in ("GET", "HEAD") else "/"  # as Money: only a GET or HEAD is returned to
         self.redirect("/session/new")
         return False
 
@@ -277,13 +254,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(port):
     global PORT
-    if port:  # macOS lets 127.0.0.1 bind beside a program on :: or ::1, which localhost reaches first
-        try:
-            socket.create_connection(("localhost", port), timeout=1).close()
-            sys.exit(f"port {port} is taken")
-        except OSError:
-            pass
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = stub_base.serve(port, Handler)
     PORT = server.server_address[1]
     return server
 
@@ -303,29 +274,37 @@ def ipv6_here():
 
 
 def taken_port_checks(checks):
-    # A port held on each address in turn must be refused; PORT is restored after each case.
+    # A port held on 127.0.0.1 is refused; beside a program on other addresses the stub starts and answers on 127.0.0.1.
+    # PORT is restored after each case.
     global PORT
     held_port = PORT
     for addr in ("127.0.0.1", "0.0.0.0", "::", "::1"):
-        name = f"a port held on {addr} is refused"
+        refuse = addr == "127.0.0.1"
+        name = "a port held on 127.0.0.1 is refused" if refuse else f"beside a port held on {addr} the stub answers on 127.0.0.1"
         family = socket.AF_INET6 if ":" in addr else socket.AF_INET
         if family == socket.AF_INET6 and not ipv6_here():
             print(f"skip  {name} (no IPv6 on this machine)", flush=True)
             continue
         holder = socket.socket(family)
         try:
+            holder.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # as python3 -m http.server sets it
             if family == socket.AF_INET6:
                 holder.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)  # "::" also takes IPv4
             holder.bind((addr, 0))
             holder.listen()
-            port = holder.getsockname()[1]
-            refused = False
             try:
-                started = serve(port)
-                started.server_close()  # it started: not refused
-            except (SystemExit, OSError):
-                refused = True
-            checks.append((name, refused))
+                started = serve(holder.getsockname()[1])
+            except SystemExit:
+                checks.append((name, refuse))
+                continue
+            threading.Thread(target=started.serve_forever, daemon=True).start()
+            try:
+                answer = urllib.request.urlopen(f"http://127.0.0.1:{PORT}/session/new", timeout=5).status
+            except OSError:
+                answer = None
+            started.shutdown()
+            started.server_close()
+            checks.append((name, not refuse and answer == 200))
         finally:
             holder.close()
             PORT = held_port
@@ -398,6 +377,8 @@ def self_test():
     get("/contracts?fail=1")  # without the cookie: kept
     checks.append(("the sign-in redirects to the page that asked", sign_in() == (303, "/contracts?fail=1")))
     checks.append(("then to / again", sign_in() == (303, "/")))
+    post("/native/devices", device)  # signed out: a POST's path is not kept
+    checks.append(("the sign-in after a signed-out POST goes to /", sign_in() == (303, "/")))
     get("/__fail_session?status=502")
     checks.append(("a failing sign-in answers its status once", sign_in() == (502, None) and sign_in()[0] == 303))
     s, _, body = get("/costs", both)
@@ -411,10 +392,4 @@ def self_test():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--self-test"]:
-        self_test()
-    server = serve(int(sys.argv[1]) if len(sys.argv) > 1 else 0)
-    print(f"http://127.0.0.1:{PORT}", flush=True)
-    if not TURBO:
-        print("warning: no turbo.min.js found; set TURBO_JS", flush=True)
-    server.serve_forever()
+    stub_base.main(__doc__, serve, lambda: f"http://127.0.0.1:{PORT}", self_test)

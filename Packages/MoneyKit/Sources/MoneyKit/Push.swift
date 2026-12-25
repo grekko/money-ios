@@ -71,26 +71,27 @@ public struct DeviceRegistration: Equatable, Sendable {
 
     public init() {}
 
-    /// A page rendered signed in (a token only exists after this asked for one). Asks for permission while undecided; registers with APNs on every load while
-    /// authorized without a token (iOS may answer neither callback while offline); else sends a token not yet
-    /// acknowledged.
-    public mutating func signedInPageLoaded(_ status: AuthorizationStatus) -> Action {
+    /// The one decision about the notification permission, read at launch, when the app becomes active and when a page
+    /// rendered signed in (a token only exists after this asked for one). Registers with APNs while authorized without a
+    /// token (iOS may answer neither callback while offline, and a late "Allow" ends in no page load: register on the
+    /// status, not on what `requestAuthorization` answered). Only `mayAsk` (a signed-in page) asks, and only while undecided
+    /// with no question open, and sends a token not yet acknowledged.
+    public mutating func step(_ status: AuthorizationStatus, mayAsk: Bool) -> Action {
         switch status {
         case .notDetermined:
-            guard !askingPermission else { return .none }
+            guard mayAsk, !askingPermission else { return .none }
             askingPermission = true
             return .askPermission
         case .authorized where token == nil:
             return .registerForAPNs
         case .authorized, .other:
-            return beginSend().map(Action.send) ?? .none
+            return mayAsk ? beginSend().map(Action.send) ?? .none : .none
         }
     }
 
-    /// The permission prompt ended. True when the caller should register with APNs.
-    public mutating func permissionFinished(granted: Bool) -> Bool {
+    /// The permission prompt ended, however it was answered: the caller reads the status again (`step`, not asking).
+    public mutating func permissionFinished() {
         askingPermission = false
-        return granted && token == nil
     }
 
     public mutating func didReceive(token: Data) -> Data? {

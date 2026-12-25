@@ -199,6 +199,7 @@ enum NavScript {
 /// The page script's messages, handed to the router with the web view they came from.
 final class NavMessages: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame else { return }  // iOS also delivers messages from embedded frames of other sites
         MainActor.assumeIsolated { AppRouter.shared.navArrived(message.body, from: message.webView) }
     }
 }
