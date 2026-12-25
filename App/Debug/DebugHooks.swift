@@ -5,7 +5,7 @@ import Foundation
 // it with the entries in bin/release-gate-list.txt).
 
 extension AppConfig {
-    /// `defaults write de.grekko.money-ios baseURL http://localhost:<port>`: bin/stub-server instead of money.grekko.de.
+    /// `defaults write de.grekko.money-ios baseURL http://127.0.0.1:<port>`: bin/stub-server instead of money.grekko.de.
     static var debugBase: URL? { DebugDefaults.baseURL }
 }
 

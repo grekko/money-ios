@@ -3,9 +3,9 @@
 
     bin/stub-server [port]          # no port (or 0): a free one, printed on the first line
     bin/stub-server --self-test     # starts it on a free port and checks the contract's answers
-    xcrun simctl spawn <udid> defaults write de.grekko.money-ios baseURL http://localhost:<port>
+    xcrun simctl spawn <udid> defaults write de.grekko.money-ios baseURL http://127.0.0.1:<port>
 
-- http://localhost:<port> plays Money with Turbo Drive and made-up data: Transactions `/transactions` (the app's first
+- http://127.0.0.1:<port> plays Money with Turbo Drive and made-up data: Transactions `/transactions` (the app's first
   tab), Due soon `/` (cards linking to their Contract), Contracts `/contracts` (20 rows,
   sort links `?sort=amount`; at its end `?q=short` with one row and `?fail=1`, which answers 500), a Contract `/contracts/<id>`, Gaps `/contracts/gaps` (`/gaps` redirects there; a "Gaps" link at the top of Contracts), a
   "Broken" link on Gaps to `/kaputt`, which answers 500 on every other request (SB-6's "Try again" heals it), and
@@ -336,7 +336,7 @@ def self_test():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     opener = urllib.request.build_opener(NoRedirect)
 
-    def get(path, headers=None, host="localhost"):
+    def get(path, headers=None, host="127.0.0.1"):
         try:
             r = opener.open(urllib.request.Request(f"http://{host}:{PORT}{path}", headers=headers or {}))
             return r.status, r.headers, r.read()
@@ -371,15 +371,15 @@ def self_test():
     checks.append(("widget: 200 with the bearer token alone", s == 200 and json.loads(body)["count"] == 6))
     def post(path, data, headers=None):
         try:
-            r = opener.open(urllib.request.Request(f"http://localhost:{PORT}{path}", data=data, method="POST", headers=headers or {}))
+            r = opener.open(urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", data=data, method="POST", headers=headers or {}))
             return r.status
         except urllib.error.HTTPError as e:
             return e.code
 
     def answers(path):
         """How many HTTP answers a POST without the cookie gets on its connection."""
-        with socket.create_connection(("localhost", PORT), timeout=2) as c:
-            c.sendall(f"POST {path} HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode())
+        with socket.create_connection(("127.0.0.1", PORT), timeout=2) as c:
+            c.sendall(f"POST {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode())
             data = b""
             while chunk := c.recv(4096):
                 data += chunk
@@ -391,7 +391,7 @@ def self_test():
     checks.append(("devices: 204 with the Login's cookie", post("/native/devices", device, both) == 204))
     def sign_in():
         try:
-            opener.open(urllib.request.Request(f"http://localhost:{PORT}/session", data=b"password=stub", method="POST"))
+            opener.open(urllib.request.Request(f"http://127.0.0.1:{PORT}/session", data=b"password=stub", method="POST"))
         except urllib.error.HTTPError as e:
             return e.code, e.headers.get("Location")
 
@@ -414,7 +414,7 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         self_test()
     server = serve(int(sys.argv[1]) if len(sys.argv) > 1 else 0)
-    print(f"http://localhost:{PORT}", flush=True)
+    print(f"http://127.0.0.1:{PORT}", flush=True)
     if not TURBO:
         print("warning: no turbo.min.js found; set TURBO_JS", flush=True)
     server.serve_forever()

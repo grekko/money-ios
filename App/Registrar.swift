@@ -13,12 +13,31 @@ final class Registrar {
     static let shared = Registrar()
 
     private var state = DeviceRegistration()
+    private var keyboardIsClosing = false
+    private var keyboardClosed: CheckedContinuation<Void, Never>?
 
     #if DEBUG
     private let environment = NativeAPI.Environment.sandbox
     #else
     private let environment = NativeAPI.Environment.production
     #endif
+
+    /// Call from launch, or the keyboard closing after the first sign-in is missed. Asking for notifications while it
+    /// closes leaves its bar over the tab bar on an iPhone Duo (iOS 27.3). `DeviceRegistration` returns
+    /// `.askPermission` once until `permissionFinished`, so at most one wait is pending.
+    func watchKeyboard() {
+        for (name, closing) in [(UIResponder.keyboardWillHideNotification, true), (UIResponder.keyboardDidHideNotification, false),
+                                (UIResponder.keyboardWillShowNotification, false)] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    self.keyboardIsClosing = closing
+                    guard !closing else { return }
+                    self.keyboardClosed?.resume()
+                    self.keyboardClosed = nil
+                }
+            }
+        }
+    }
 
     /// A page rendered with a valid session: ask while undecided, register with APNs until a token arrives, or resend.
     func signedInPageLoaded() {
@@ -31,6 +50,7 @@ final class Registrar {
             case .none:
                 break
             case .askPermission:
+                if keyboardIsClosing { await withCheckedContinuation { keyboardClosed = $0 } }
                 let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
                 log.notice("Push: permission granted: \(granted)")
                 if state.permissionFinished(granted: granted) { UIApplication.shared.registerForRemoteNotifications() }

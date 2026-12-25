@@ -17,7 +17,7 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 - Logic without UIKit, WebKit, WidgetKit or ActivityKit goes in `Packages/MoneyKit`, test-first: `cd Packages/MoneyKit && swift test --disable-sandbox --scratch-path ../../build/kit` (`--disable-sandbox`: SwiftPM's manifest sandbox can't start inside a sandboxed Session, which macOS refuses to nest; `bin/check` passes the same to `xcodebuild` as `'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox'` and `-IDEPackageSupportDisableManifestSandbox=YES`).
 - `App/` is glue only. Debug-only hooks live in `App/Debug/` (files named `Debug*.swift`, excluded from Release) behind `#if DEBUG`; `App/ReleaseHooks.swift` holds their empty Release counterparts.
 - Build with `-derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages`.
-- Release builds always use `https://money.grekko.de`; Debug builds take `xcrun simctl spawn <udid> defaults write de.grekko.money-ios baseURL http://localhost:<port>` (never a launch argument).
+- Release builds always use `https://money.grekko.de`; Debug builds take `xcrun simctl spawn <udid> defaults write de.grekko.money-ios baseURL http://127.0.0.1:<port>` (never a launch argument).
 
 ## Blueprint rules
 

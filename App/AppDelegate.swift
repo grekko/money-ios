@@ -20,6 +20,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         WidgetKeychain.removeRetiredItems()
         // Set before launch finishes, so the tap that launched the app reaches it (spec PR-3).
         UNUserNotificationCenter.current().delegate = self
+        Registrar.shared.watchKeyboard()
         return true
     }
 

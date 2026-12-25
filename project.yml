@@ -123,7 +123,7 @@ targets:
         PRODUCT_NAME: DueSoon
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
-        # Override for the simulator: xcodebuild … MONEY_BASE_URL=http://localhost:<port> (bin/stub-server).
+        # Override for the simulator: xcodebuild … MONEY_BASE_URL=http://127.0.0.1:<port> (bin/stub-server).
         MONEY_BASE_URL: https://money.grekko.de
       configs:
         Debug:
