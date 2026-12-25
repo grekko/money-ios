@@ -42,24 +42,38 @@ final class Registrar {
     /// A page rendered with a valid session: ask while undecided, register with APNs until a token arrives, or resend.
     func signedInPageLoaded() {
         Task {
-            let center = UNUserNotificationCenter.current()
-            let status = await center.notificationSettings().authorizationStatus
-            let action = state.signedInPageLoaded(status.registration)
-            log.notice("Push: signed-in page, authorization \(String(describing: status.registration), privacy: .public), \(action.name, privacy: .public)")
-            switch action {
-            case .none:
-                break
-            case .askPermission:
-                if keyboardIsClosing { await withCheckedContinuation { keyboardClosed = $0 } }
-                let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
-                log.notice("Push: permission granted: \(granted)")
-                if state.permissionFinished(granted: granted) { UIApplication.shared.registerForRemoteNotifications() }
-            case .registerForAPNs:
-                UIApplication.shared.registerForRemoteNotifications()
-            case .send(let token):
-                await send(token)
-            }
+            guard case .askPermission = await step(mayAsk: true) else { return }
+            if keyboardIsClosing { await withCheckedContinuation { keyboardClosed = $0 } }
+            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+            log.notice("Push: permission answered, granted \(granted)")
+            // Read the status, not `granted`: a late "Allow" can answer `false` while the status turns `.authorized` about
+            // 100 ms later. Where it is still undecided, `appBecameActive` registers when the alert has closed.
+            state.permissionFinished()
+            await step(mayAsk: false)
         }
+    }
+
+    /// The scene became active, also when the permission alert closes: registers when allowed, never asks.
+    func appBecameActive() {
+        Task { await step(mayAsk: false) }
+    }
+
+    /// The one place that turns the permission into an action (spec PR-1, PR-2). Runs everything but the question, which
+    /// the caller asks after the keyboard wait.
+    @discardableResult
+    private func step(mayAsk: Bool) async -> DeviceRegistration.Action {
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        let action = state.step(status.registration, mayAsk: mayAsk)
+        log.notice("Push: \(mayAsk ? "signed-in page" : "no page", privacy: .public), authorization \(String(describing: status.registration), privacy: .public), \(action.name, privacy: .public)")
+        switch action {
+        case .none, .askPermission:
+            break
+        case .registerForAPNs:
+            UIApplication.shared.registerForRemoteNotifications()
+        case .send(let token):
+            await send(token)
+        }
+        return action
     }
 
     func didRegister(token: Data) {

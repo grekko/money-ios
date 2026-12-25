@@ -42,74 +42,98 @@ struct PushTests {
 
     @Test func registrationFlow() {
         var reg = DeviceRegistration()
-        #expect(reg.signedInPageLoaded(.authorized) == .registerForAPNs)
+        #expect(reg.step(.authorized, mayAsk: true) == .registerForAPNs)
         #expect(reg.didReceive(token: a) == a)
         // Overlapping loads and duplicate tokens send nothing while in flight.
-        #expect(reg.signedInPageLoaded(.authorized) == .none)
+        #expect(reg.step(.authorized, mayAsk: true) == .none)
         #expect(reg.didReceive(token: a) == nil)
         // A rotation in flight sends one follow-up after success.
         #expect(reg.didReceive(token: b) == nil)
         #expect(reg.sendFinished(a, .ok) == b)
         #expect(reg.sendFinished(b, .ok) == nil)
-        #expect(reg.signedInPageLoaded(.authorized) == .none)
+        #expect(reg.step(.authorized, mayAsk: true) == .none)
         #expect(reg.didReceive(token: b) == nil)  // acknowledged
     }
 
     @Test func permissionAndRetry() {
         var reg = DeviceRegistration()
-        #expect(reg.signedInPageLoaded(.notDetermined) == .askPermission)
-        #expect(reg.signedInPageLoaded(.notDetermined) == .none)  // the prompt is open
-        let register = reg.permissionFinished(granted: true)
-        #expect(register)
-        #expect(reg.signedInPageLoaded(.authorized) == .registerForAPNs)
+        #expect(reg.step(.notDetermined, mayAsk: true) == .askPermission)
+        #expect(reg.step(.notDetermined, mayAsk: true) == .none)  // the prompt is open
+        reg.permissionFinished()
+        #expect(reg.step(.authorized, mayAsk: false) == .registerForAPNs)
         #expect(reg.didReceive(token: a) == a)
         // A network error, 5xx, 401, 403 or redirect: no tight loop, the next signed-in load sends again.
         #expect(reg.sendFinished(a, .retry(500)) == nil)
-        #expect(reg.signedInPageLoaded(.authorized) == .send(a))
+        #expect(reg.step(.authorized, mayAsk: true) == .send(a))
         #expect(reg.sendFinished(a, .retry(nil)) == nil)
-        #expect(reg.signedInPageLoaded(.authorized) == .send(a))
+        #expect(reg.step(.authorized, mayAsk: true) == .send(a))
         #expect(reg.sendFinished(a, .ok) == nil)
     }
 
     @Test func deniedThenEnabledInSettings() {
         var denied = DeviceRegistration()
-        #expect(denied.signedInPageLoaded(.notDetermined) == .askPermission)
-        let register = denied.permissionFinished(granted: false)
-        #expect(!register)
-        #expect(denied.signedInPageLoaded(.other) == .none)
-        #expect(denied.signedInPageLoaded(.authorized) == .registerForAPNs)  // enabled later in Settings
+        #expect(denied.step(.notDetermined, mayAsk: true) == .askPermission)
+        denied.permissionFinished()
+        #expect(denied.step(.notDetermined, mayAsk: false) == .none)  // `granted` was false, the status isn't `.authorized` yet
+        #expect(denied.step(.other, mayAsk: true) == .none)
+        #expect(denied.step(.authorized, mayAsk: true) == .registerForAPNs)  // enabled later in Settings
     }
 
     @Test func notificationsTurnedOffAfterTheTokenArrived() {
         var reg = DeviceRegistration()
-        #expect(reg.signedInPageLoaded(.authorized) == .registerForAPNs)
+        #expect(reg.step(.authorized, mayAsk: true) == .registerForAPNs)
         #expect(reg.didReceive(token: a) == a)
         #expect(reg.sendFinished(a, .retry(nil)) == nil)
         // Denied now, with the token stored: the unsent token still goes out, and nothing asks or registers again.
-        #expect(reg.signedInPageLoaded(.other) == .send(a))
+        #expect(reg.step(.other, mayAsk: true) == .send(a))
         #expect(reg.sendFinished(a, .ok) == nil)
-        #expect(reg.signedInPageLoaded(.other) == .none)
+        #expect(reg.step(.other, mayAsk: true) == .none)
+    }
+
+    /// Launch and activation read the status and never ask or send; only a signed-in page may ask. The Registrar's
+    /// `sceneDidBecomeActive` runs it when the permission alert closes, which also covers an "Allow" that
+    /// `requestAuthorization` answered with `false` (spec PR-1).
+    @Test func activationRegistersOnTheStatusAndNeverAsks() {
+        var reg = DeviceRegistration()
+        #expect(reg.step(.notDetermined, mayAsk: false) == .none)
+        #expect(reg.step(.other, mayAsk: false) == .none)
+        #expect(reg.step(.authorized, mayAsk: false) == .registerForAPNs)
+        #expect(reg.step(.authorized, mayAsk: false) == .registerForAPNs)  // until a token arrives
+        #expect(reg.didReceive(token: a) == a)
+        #expect(reg.step(.authorized, mayAsk: false) == .none)
+        #expect(reg.sendFinished(a, .retry(nil)) == nil)
+        #expect(reg.step(.authorized, mayAsk: false) == .none)  // a send waits for a signed-in page
+        #expect(reg.step(.authorized, mayAsk: true) == .send(a))
+    }
+
+    @Test func activationDuringTheQuestionLeavesItOpenAndAsksNothingNew() {
+        var reg = DeviceRegistration()
+        #expect(reg.step(.notDetermined, mayAsk: true) == .askPermission)
+        #expect(reg.step(.notDetermined, mayAsk: false) == .none)
+        #expect(reg.step(.notDetermined, mayAsk: true) == .none)  // still one question, one wait
+        reg.permissionFinished()
+        #expect(reg.step(.notDetermined, mayAsk: true) == .askPermission)  // the answer left it undecided: a later page asks again
     }
 
     @Test func permissionFinishedWithAnExistingTokenDoesNotRegisterAgain() {
         var reg = DeviceRegistration()
         #expect(reg.didReceive(token: a) == a)
-        #expect(reg.signedInPageLoaded(.notDetermined) == .askPermission)
-        let register = reg.permissionFinished(granted: true)
-        #expect(!register)
+        #expect(reg.step(.notDetermined, mayAsk: true) == .askPermission)
+        reg.permissionFinished()
+        #expect(reg.step(.authorized, mayAsk: false) == .none)
     }
 
     @Test func aRefusedTokenIsNotSentAgainUntilItChanges() {
         var reg = DeviceRegistration()
-        #expect(reg.signedInPageLoaded(.authorized) == .registerForAPNs)
+        #expect(reg.step(.authorized, mayAsk: true) == .registerForAPNs)
         #expect(reg.didReceive(token: a) == a)
         #expect(reg.sendFinished(a, .rejected(404)) == nil)
-        #expect(reg.signedInPageLoaded(.authorized) == .none)
-        #expect(reg.signedInPageLoaded(.authorized) == .none)
+        #expect(reg.step(.authorized, mayAsk: true) == .none)
+        #expect(reg.step(.authorized, mayAsk: true) == .none)
         #expect(reg.didReceive(token: a) == nil)
         // APNs rotates the token: that one is tried.
         #expect(reg.didReceive(token: b) == b)
         #expect(reg.sendFinished(b, .rejected(422)) == nil)
-        #expect(reg.signedInPageLoaded(.authorized) == .none)
+        #expect(reg.step(.authorized, mayAsk: true) == .none)
     }
 }
