@@ -90,8 +90,8 @@ struct PushTests {
         #expect(reg.step(.other, mayAsk: true) == .none)
     }
 
-    /// Launch and activation read the status and never ask or send; only a signed-in page may ask. The Registrar's
-    /// `sceneDidBecomeActive` runs it when the permission alert closes, which also covers an "Allow" that
+    /// Launch and activation read the status and never ask or send; only a signed-in page may ask. The SceneDelegate's
+    /// `sceneDidBecomeActive` calls `Registrar.appBecameActive()` when the permission alert closes, which also covers an "Allow" that
     /// `requestAuthorization` answered with `false` (spec PR-1).
     @Test func activationRegistersOnTheStatusAndNeverAsks() {
         var reg = DeviceRegistration()
