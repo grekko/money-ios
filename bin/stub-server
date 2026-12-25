@@ -119,7 +119,7 @@ class Handler(stub_base.Handler):
         """True with Money's Login; else the redirect to /session/new was sent."""
         if self.cookies.get("session_id") in sessions:
             return True
-        return_to[0] = self.path
+        return_to[0] = self.path if self.command in ("GET", "HEAD") else "/"  # as Money: only a GET or HEAD is returned to
         self.redirect("/session/new")
         return False
 
@@ -377,6 +377,8 @@ def self_test():
     get("/contracts?fail=1")  # without the cookie: kept
     checks.append(("the sign-in redirects to the page that asked", sign_in() == (303, "/contracts?fail=1")))
     checks.append(("then to / again", sign_in() == (303, "/")))
+    post("/native/devices", device)  # signed out: a POST's path is not kept
+    checks.append(("the sign-in after a signed-out POST goes to /", sign_in() == (303, "/")))
     get("/__fail_session?status=502")
     checks.append(("a failing sign-in answers its status once", sign_in() == (502, None) and sign_in()[0] == 303))
     s, _, body = get("/costs", both)
