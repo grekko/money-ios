@@ -49,10 +49,9 @@ struct WidgetAccessView: View {
             message = String(localized: "Copy the token from the Mac first")
             return
         }
-        // The same words for now: new copy for this case needs the Main Operator's approval.
         guard WidgetKeychain.save(token) else {
             log.error("Widget access: the Keychain refused the write")
-            message = String(localized: "Copy the token from the Mac first")
+            message = String(localized: "Couldn't save the token. Try again.")
             return
         }
         UIPasteboard.general.items = []
