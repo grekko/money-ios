@@ -69,12 +69,3 @@ All answered by their defaults, approved 2026-12-13 (`decisions.md`).
 1. Provider names on the Home Screen widget: shown, hidden when locked (decision 3, amended 2026-12-14).
 2. Push reminders: later, with Money's step 6 (decision 5).
 3. Password AutoFill for Money's Login (an `apple-app-site-association` on `money.grekko.de`): skipped, since the Login is typed once (decision 6).
-
-## Copy awaiting approval
-
-Needs the Main Operator's approval (2026-12-14, one-line paste; they replace the same-numbered lines of `approved-copy-2026-12-13.md` once approved):
-
-- Widget access text: "Lets the Due soon widget read Money. Copy the token from the Mac, then paste it here." (was "…Copy the three lines from the Mac, then paste them here.")
-- Refused paste: "Copy the token from the Mac first" (was "Copy one or three lines from the Mac first")
-
-Other approved copy: `approved-copy-2026-12-13.md`.
